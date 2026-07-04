@@ -1,0 +1,461 @@
+<!doctype html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<title>Sora Tool</title>
+
+<style>
+body{margin:0;background:#f2f2f2;font-family:system-ui}
+.phone{max-width:420px;margin:auto;background:#fff;min-height:100vh;border-radius:14px;box-shadow:0 10px 30px rgba(0,0,0,.15)}
+header{text-align:center;padding:14px}
+#summary{font-weight:900;color:#b30000;margin-bottom:10px}
+.grid{display:grid;grid-template-columns:1fr 1fr;gap:8px;padding:0 12px}
+button{border:0;border-radius:8px;padding:10px;font-weight:700;color:#fff;cursor:pointer}
+.red{background:#8b0000}
+.blue{background:#0b84ff}
+.label{text-align:center;font-weight:700;padding:10px}
+main{padding:12px}
+.search{width:100%;padding:8px;border-radius:8px;border:1px solid #ddd;margin-bottom:8px}
+table{width:100%;border-collapse:collapse}
+td{padding:6px;font-size:14px;border-bottom:1px solid #eee}
+.actions{display:flex;flex-direction:column;gap:4px}
+.dot{width:10px;height:10px;border-radius:50%;background:#ccc}
+.dot.posted{background:green}
+textarea{width:100%;height:70px;border-radius:8px;border:1px solid #ddd;padding:8px}
+.hidden{display:none}
+.hist{max-height:120px;overflow:auto;border:1px dashed #ddd;border-radius:6px;padding:6px}
+</style>
+</head>
+
+<body>
+<div class="phone">
+
+<header>
+  <div id="summary">ĐÃ ĐĂNG 0/348 SẢN PHẨM</div>
+
+  <div class="grid">
+    <button class="red" id="randomBtn">Random Sản phẩm</button>
+    <div class="label" id="currentName">Sản phẩm -</div>
+
+    <button class="blue" id="copyVideo">Copy Link Video</button>
+    <button class="blue" id="importPosted">Nhập SP đã đăng</button>
+
+    <button class="blue" id="copyCaption">Copy Caption</button>
+    <button class="blue" id="copyPosted">Copy SP đã đăng</button>
+
+    <button class="blue" id="copyShopee">Copy Link Shopee</button>
+    <button class="blue" id="toggleHistory">Lịch sử</button>
+
+    <button class="blue" id="toggleCaption">Caption/Tên SP</button>
+    <button class="blue" id="clearHistory">Xóa Lịch sử</button>
+  </div>
+</header>
+
+<main>
+  <div id="captionBox" class="hidden">
+    <textarea id="captionText" readonly></textarea>
+  </div>
+
+  <div id="historyBox" class="hidden">
+    <div class="hist" id="historyList"></div>
+  </div>
+
+  <input class="search" id="search" placeholder="Tìm theo số (#1) hoặc từ khóa">
+
+  <table>
+    <tbody id="rows"></tbody>
+  </table>
+</main>
+
+</div>
+
+<script>
+/* ================= DATA ================= */
+const PRODUCTS = [{"id":1,"name":"#thoitrang #phoido #macdep #outfit #xuhuong","drive":"https://drive.google.com/file/d/1ZYNuhMoPOrhL_BDv89y9iMChOeACU68D/view?usp=drive_link","shopee":"https://s.shopee.vn/5LA2Xn6ARS"},{"id":2,"name":"#thoitrang #phoido #macdep #outfit #xuhuong","drive":"https://drive.google.com/file/d/1Jr8HuvzsZl3FFh3rtUllr4ZFVuau8oX4/view?usp=drive_link","shopee":"https://s.shopee.vn/5LA2Xn6ARS"},{"id":3,"name":"#thoitrang #phoido #macdep #outfit #xuhuong","drive":"https://drive.google.com/file/d/11sxTnc9pkAb34ttAUPHptbFE1DDAs4XF/view?usp=drive_link","shopee":"https://s.shopee.vn/5LA2Xn6ARS"},{"id":4,"name":"#thoitrang #phoido #macdep #outfit #xuhuong","drive":"https://drive.google.com/file/d/1nHOhCC1y6VUQvBmpB-Qoryjt3tycBzs9/view?usp=drive_link","shopee":"https://s.shopee.vn/5LA2Xn6ARS"},{"id":5,"name":"#thoitrang #phoido #macdep #outfit #xuhuong","drive":"https://drive.google.com/file/d/1o_zJ90GHfLcLd5AryHu2PRymPy9TKSgu/view?usp=drive_link","shopee":"https://s.shopee.vn/5LA2Xn6ARS"},{"id":6,"name":"#thoitrang #phoido #macdep #outfit #xuhuong","drive":"https://drive.google.com/file/d/1AOLGTaBt8Rvfti18heVfOZnKUxw70kuw/view?usp=drive_link","shopee":"https://s.shopee.vn/5VTSk65X6V"},{"id":7,"name":"#thoitrang #phoido #macdep #outfit #xuhuong","drive":"https://drive.google.com/file/d/1mpWZVBsezLSgncRg7PYKgronaK3nHDph/view?usp=drive_link","shopee":"https://s.shopee.vn/5VTSk65X6V"},{"id":8,"name":"#thoitrang #phoido #macdep #outfit #xuhuong","drive":"https://drive.google.com/file/d/1HoD0ZjbGMIQtX0VejBqZDYPVCH29ba-h/view?usp=drive_link","shopee":"https://s.shopee.vn/AKYiUyn8IS"},{"id":9,"name":"#thoitrang #phoido #macdep #outfit #xuhuong","drive":"https://drive.google.com/file/d/1T60xmja5rCnhUpaF7VbcrWzON6ze2NWl/view?usp=drive_link","shopee":"https://s.shopee.vn/AUs8hHmUxV"},{"id":10,"name":"#thoitrang #phoido #macdep #outfit #xuhuong","drive":"https://drive.google.com/file/d/1g2secViD_MarXDfJX-lJw2t_sj-SrA5S/view?usp=drive_link","shopee":"https://s.shopee.vn/9zvs6MoOyQ"},{"id":11,"name":"#thoitrang #phoido #macdep #outfit #xuhuong","drive":"https://drive.google.com/file/d/1GEC7L9SDShNAiugei-eq-SYLiO1ZBaJ-/view?usp=drive_link","shopee":"https://s.shopee.vn/AAFIIfnldT"},{"id":12,"name":"#thoitrang #phoido #macdep #outfit #xuhuong","drive":"https://drive.google.com/file/d/13UNI07TKTkU5DYDTz5vl4zbxyogfB1Ag/view?usp=drive_link","shopee":"https://s.shopee.vn/AAFIIfnldT"},{"id":13,"name":"#thoitrang #phoido #macdep #outfit #xuhuong","drive":"https://drive.google.com/file/d/1HbDdJPlqKxJB2Qr4YghAdrM9wKvJG1_7/view?usp=drive_link","shopee":"https://s.shopee.vn/AAFIIfnldT"},{"id":14,"name":"#thoitrang #phoido #macdep #outfit #xuhuong","drive":"https://drive.google.com/file/d/1M-3SkleKqr7wlBpMLhSvbxyKYZQi8cH4/view?usp=drive_link","shopee":"https://s.shopee.vn/AAFIIfnldT"},{"id":15,"name":"#thoitrang #phoido #macdep #outfit #xuhuong","drive":"https://drive.google.com/file/d/1IRe9UoSXLoTUlsmK2ZjnlDOLUUG-zTeu/view?usp=drive_link","shopee":"https://s.shopee.vn/AAFIIfnldT"},{"id":16,"name":"#thoitrang #phoido #macdep #outfit #xuhuong","drive":"https://drive.google.com/file/d/1_uBHpx2w5wSMVZOc5aoKmK55VoyiTRQr/view?usp=drive_link","shopee":"https://s.shopee.vn/9fJ1hkpfeO"},{"id":17,"name":"#thoitrang #phoido #macdep #outfit #xuhuong","drive":"https://drive.google.com/file/d/1LSwBKBX3b0zmjo1JUXZIxjGatOKV2Ejz/view?usp=drive_link","shopee":"https://s.shopee.vn/9pcRu3p2JR"},{"id":18,"name":"#thoitrang #phoido #macdep #outfit #xuhuong","drive":"https://drive.google.com/file/d/12JoGzYTcujaq1M9tYdZ5lNYWvjP9XgfB/view?usp=drive_link","shopee":"https://s.shopee.vn/9pcRu3p2JR"},{"id":19,"name":"#thoitrang #phoido #macdep #outfit #xuhuong","drive":"https://drive.google.com/file/d/1vGBZwnwfGQrExMk3KVsTg39kgyTVzDOp/view?usp=drive_link","shopee":"https://s.shopee.vn/9KgBJ8qwKM"},{"id":20,"name":"#thoitrang #phoido #macdep #outfit #xuhuong","drive":"https://drive.google.com/file/d/1HZMEcIfGbvRCp6BEvDRUTInwk3L0pogu/view?usp=drive_link","shopee":"https://s.shopee.vn/9KgBJ8qwKM"},{"id":21,"name":"#thoitrang #phoido #macdep #outfit #xuhuong","drive":"https://drive.google.com/file/d/1FP7IIHjUOSyObj99b2C-Fgc0OoCqE7CU/view?usp=drive_link","shopee":"https://s.shopee.vn/9UzbVRqIzP"},{"id":22,"name":"#thoitrang #phoido #macdep #outfit #xuhuong","drive":"https://drive.google.com/file/d/1SKG-7xaRNQ2pTUmbE1HIHAn0opHV28ZQ/view?usp=drive_link","shopee":"https://s.shopee.vn/903KuWsD0K"},{"id":23,"name":"#thoitrang #phoido #macdep #outfit #xuhuong","drive":"https://drive.google.com/file/d/1sCKFigx5v5sgc4_lxMC8PFvzFzsO1oS3/view?usp=drive_link","shopee":"https://s.shopee.vn/9AMl6prZfN"},{"id":24,"name":"#thoitrang #phoido #macdep #outfit #xuhuong","drive":"https://drive.google.com/file/d/1QYsSMLOR3TgKWPEi-g6Ri61RqvkAamOd/view?usp=drive_link","shopee":"https://s.shopee.vn/8fQUVutTgI"},{"id":25,"name":"#thoitrang #phoido #macdep #outfit #xuhuong","drive":"https://drive.google.com/file/d/19OAzQI1uzvQ9exfZCRsnAsrIl4ODQc7o/view?usp=drive_link","shopee":"https://s.shopee.vn/8pjuiDsqLL"},{"id":26,"name":"#thoitrang #phoido #macdep #outfit #xuhuong","drive":"https://drive.google.com/file/d/1w5pvSJHSoXkTjCUGLGTvueHxQuJFFD0J/view?usp=drive_link","shopee":"https://s.shopee.vn/8Kne7IukMG"},{"id":27,"name":"#thoitrang #phoido #macdep #outfit #xuhuong","drive":"https://drive.google.com/file/d/1R-xej71mDqxv7EtmQByimQ90AG-ynLiY/view?usp=drive_link","shopee":"https://s.shopee.vn/8V74Jbu71J"},{"id":28,"name":"#thoitrang #phoido #macdep #outfit #xuhuong","drive":"https://drive.google.com/file/d/1JJ0DPpIh9JTTMuhxw3YRepmi6_-CTLGJ/view?usp=drive_link","shopee":"https://s.shopee.vn/80Anigw12E"},{"id":29,"name":"#thoitrang #phoido #macdep #outfit #xuhuong","drive":"https://drive.google.com/file/d/1i81qD_5H6EOEqpHSZEB_SYlp08LrVBa-/view?usp=drive_link","shopee":"https://s.shopee.vn/8AUDuzvNhH"},{"id":30,"name":"#thoitrang #phoido #macdep #outfit #xuhuong","drive":"https://drive.google.com/file/d/1-7a1l5ek9O8bZl4eIMEyNZ-YWpGCEAUd/view?usp=drive_link","shopee":"https://s.shopee.vn/2LWQyHHaXA"},{"id":31,"name":"#thoitrang #phoido #macdep #outfit #xuhuong","drive":"https://drive.google.com/file/d/1eUsmOJry_yiJEKYKWf13B6AJWFSD2y6N/view?usp=drive_link","shopee":"https://s.shopee.vn/2VprAaGxCD"},{"id":32,"name":"#thoitrang #phoido #macdep #outfit #xuhuong","drive":"https://drive.google.com/file/d/1pJ3DqMs7yLBiiwwIAW_2lbuPBiBuXduj/view?usp=drive_link","shopee":"https://s.shopee.vn/20taZfIrD8"},{"id":33,"name":"#thoitrang #phoido #macdep #outfit #xuhuong","drive":"https://drive.google.com/file/d/1iPLW2mSdvhK57hgvII8Tnitnmann9TkP/view?usp=drive_link","shopee":"https://s.shopee.vn/20taZfIrD8"},{"id":34,"name":"#thoitrang #phoido #macdep #outfit #xuhuong","drive":"https://drive.google.com/file/d/18Pa3NBcxzO3h6XPSuPGrHxxaxUqb7ShF/view?usp=drive_link","shopee":"https://s.shopee.vn/2BD0lyIDsB"},{"id":35,"name":"#thoitrang #phoido #macdep #outfit #xuhuong","drive":"https://drive.google.com/file/d/18XHEWLEPaqwFlBPv74Zj4_zas3Ydlb3X/view?usp=drive_link","shopee":"https://s.shopee.vn/1gGkB3K7t6"},{"id":36,"name":"#thoitrang #phoido #macdep #outfit #xuhuong","drive":"https://drive.google.com/file/d/15mAZOQaVXRpnq_rvoXDUQcCsyz9v8tbB/view?usp=drive_link","shopee":"https://s.shopee.vn/1qaANMJUY9"},{"id":37,"name":"#thoitrang #phoido #macdep #outfit #xuhuong","drive":"https://drive.google.com/file/d/1EkoyJaSNmdnyIimgks0BVgFzJPEfINc3/view?usp=drive_link","shopee":"https://s.shopee.vn/1LdtmRLOZ4"},{"id":38,"name":"#thoitrang #phoido #macdep #outfit #xuhuong","drive":"https://drive.google.com/file/d/1cG5inJ_FT_LIZ7nyRImBg99860ubtylh/view?usp=drive_link","shopee":"https://s.shopee.vn/1LdtmRLOZ4"},{"id":39,"name":"#thoitrang #phoido #macdep #outfit #xuhuong","drive":"https://drive.google.com/file/d/1icPv1PHBscoKGzwVaBwHAv8u4rzQeEm0/view?usp=drive_link","shopee":"https://s.shopee.vn/1VxJykKlE7"},{"id":40,"name":"#thoitrang #phoido #macdep #outfit #xuhuong","drive":"https://drive.google.com/file/d/1P3Hoc39pobiMglyyQoYNF4-2vVu3X6Bz/view?usp=drive_link","shopee":"https://s.shopee.vn/1113NpMfF2"},{"id":41,"name":"#thoitrang #phoido #macdep #outfit #xuhuong","drive":"https://drive.google.com/file/d/1EDjovx5gs6IVDaksopB7TjGqr7T1mO_m/view?usp=drive_link","shopee":"https://s.shopee.vn/1BKTa8M1u5"},{"id":42,"name":"#thoitrang #phoido #macdep #outfit #xuhuong","drive":"https://drive.google.com/file/d/15GnpR13FZJAqjLYe5xxv2uowxhNgWaQI/view?usp=drive_link","shopee":"https://s.shopee.vn/gOCzDNvv0"},{"id":43,"name":"#thoitrang #phoido #macdep #outfit #xuhuong","drive":"https://drive.google.com/file/d/1zsOk4fgLnXEKO6hvNlMQwsSf7zfEWBKu/view?usp=drive_link","shopee":"https://s.shopee.vn/gOCzDNvv0"},{"id":44,"name":"#thoitrang #phoido #macdep #outfit #xuhuong","drive":"https://drive.google.com/file/d/1NJ9ESP5DrmAmUGz92JCtiGGePIc4xf7M/view?usp=drive_link","shopee":"https://s.shopee.vn/gOCzDNvv0"},{"id":45,"name":"#thoitrang #phoido #macdep #outfit #xuhuong","drive":"https://drive.google.com/file/d/1tXUnxo5C4M95llYH-okotNbjGEM27nf2/view?usp=drive_link","shopee":"https://s.shopee.vn/qhdBWNIa3"},{"id":46,"name":"#thoitrang #phoido #macdep #outfit #xuhuong","drive":"https://drive.google.com/file/d/17DrkxYCvUyArotPxUYp_Rue8PMBFA45K/view?usp=drive_link","shopee":"https://s.shopee.vn/qhdBWNIa3"},{"id":47,"name":"#thoitrang #phoido #macdep #outfit #xuhuong","drive":"https://drive.google.com/file/d/1yz1SACChIkJNP_JQf9rx6wMAWM0vHmS-/view?usp=drive_link","shopee":"https://s.shopee.vn/LlMabPCay"},{"id":48,"name":"#thoitrang #phoido #macdep #outfit #xuhuong","drive":"https://drive.google.com/file/d/1hlBTViWQ8GhjAypU9hr9ily9d8hxAX95/view?usp=drive_link","shopee":"https://s.shopee.vn/LlMabPCay"},{"id":49,"name":"#thoitrang #phoido #macdep #outfit #xuhuong","drive":"https://drive.google.com/file/d/1MrKC3oQf_Qef_at0ZH_JAvLWtMEzv2zC/view?usp=drive_link","shopee":"https://s.shopee.vn/LlMabPCay"},{"id":50,"name":"#thoitrang #phoido #macdep #outfit #xuhuong","drive":"https://drive.google.com/file/d/1YbCHEuXBYtsKN2RhQx59hWTqsBRdqC5N/view?usp=drive_link","shopee":"https://s.shopee.vn/W4mmuOZG1"},{"id":51,"name":"#thoitrang #phoido #macdep #outfit #xuhuong","drive":"https://drive.google.com/file/d/1EHUhJV6XwpmT-hP9Is_fn9ec2xw2QUwT/view?usp=drive_link","shopee":"https://s.shopee.vn/W4mmuOZG1"},{"id":52,"name":"#thoitrang #phoido #macdep #outfit #xuhuong","drive":"https://drive.google.com/file/d/12yI6E9JxqMqMiFHD45vJXQ_l5coK54zv/view?usp=drive_link","shopee":"https://s.shopee.vn/18WBzQTGw"},{"id":53,"name":"#thoitrang #phoido #macdep #outfit #xuhuong","drive":"https://drive.google.com/file/d/1V8XideRlyOuZUOUgMH953-BnAy5qc1ke/view?usp=drive_link","shopee":"https://s.shopee.vn/BRwOIPpvz"},{"id":54,"name":"#thoitrang #phoido #macdep #outfit #xuhuong","drive":"https://drive.google.com/file/d/1rTuM8wHDTblYyvnh6yqyXrgVE2cThMMj/view?usp=drive_link","shopee":"https://s.shopee.vn/50XC9B7R7w"},{"id":55,"name":"#thoitrang #phoido #macdep #outfit #xuhuong","drive":"https://drive.google.com/file/d/1SiKL4HOR8YinENjxTGRXf6YvWRidQ4rM/view?usp=drive_link","shopee":"https://s.shopee.vn/5AqcLU6nmz"},{"id":56,"name":"#thoitrang #phoido #macdep #outfit #xuhuong","drive":"https://drive.google.com/file/d/1zOXhU5T58DYzB4qxsBR0-lX6I7FQkdOk/view?usp=drive_link","shopee":"https://s.shopee.vn/4fuLkZ8hnu"},{"id":57,"name":"#thoitrang #phoido #macdep #outfit #xuhuong","drive":"https://drive.google.com/file/d/1MRM6SMZxHiwhmr4au8SPUaLd-VVnzzkc/view?usp=drive_link","shopee":"https://s.shopee.vn/4qDlws84Sx"},{"id":58,"name":"#thoitrang #phoido #macdep #outfit #xuhuong","drive":"https://drive.google.com/file/d/1kFmVvSfStKAj19i7QqiborrCqMgpN3kv/view?usp=drive_link","shopee":"https://s.shopee.vn/4LHVLx9yTs"},{"id":59,"name":"#thoitrang #phoido #macdep #outfit #xuhuong","drive":"https://drive.google.com/file/d/1BZf5gdx5hSr6VVs4phWepeDJmHIuB5CI/view?usp=drive_link","shopee":"https://s.shopee.vn/4VavYG9L8v"},{"id":60,"name":"#thoitrang #phoido #macdep #outfit #xuhuong","drive":"https://drive.google.com/file/d/1lMzhs7CmLg-n4z01qAjblWSKQWsc-h5h/view?usp=drive_link","shopee":"https://s.shopee.vn/40eexLBF9q"},{"id":61,"name":"#thoitrang #phoido #macdep #outfit #xuhuong","drive":"https://drive.google.com/file/d/1vr-ELfW9QRxnMe_QLuPkwoCGV9KLKntp/view?usp=drive_link","shopee":"https://s.shopee.vn/4Ay59eAbot"},{"id":62,"name":"#thoitrang #phoido #macdep #outfit #xuhuong","drive":"https://drive.google.com/file/d/15nUf2eANZ2RrEpkyDkunsNYmAsOzADuB/view?usp=drive_link","shopee":"https://s.shopee.vn/3g1oYjCVpo"},{"id":63,"name":"#thoitrang #phoido #macdep #outfit #xuhuong","drive":"https://drive.google.com/file/d/1E9pM1PwTNAW4sE0zi2ZunY_8K1hLj7zE/view?usp=drive_link","shopee":"https://s.shopee.vn/3g1oYjCVpo"},{"id":64,"name":"#thoitrang #phoido #macdep #outfit #xuhuong","drive":"https://drive.google.com/file/d/1wJYvWAoYkSHlG2BZgn-z1eZ_v8szOUtr/view?usp=drive_link","shopee":"https://s.shopee.vn/3qLEl2BsUr"},{"id":65,"name":"#thoitrang #phoido #macdep #outfit #xuhuong","drive":"https://drive.google.com/file/d/1MsvcsJDy7WAbuX9xzk6IDDnFArtkQ_ov/view?usp=drive_link","shopee":"https://s.shopee.vn/3LOyA7DmVm"},{"id":66,"name":"#thoitrang #phoido #macdep #outfit #xuhuong","drive":"https://drive.google.com/file/d/1geGbtBSscVRAoe1IdFESyUz-QA2pBHh4/view?usp=drive_link","shopee":"https://s.shopee.vn/3LOyA7DmVm"},{"id":67,"name":"#thoitrang #phoido #macdep #outfit #xuhuong","drive":"https://drive.google.com/file/d/1ahNBIJ4gDkpeHtifntEDeTW_BNto3gio/view?usp=drive_link","shopee":"https://s.shopee.vn/3ViOMQD9Ap"},{"id":68,"name":"#thoitrang #phoido #macdep #outfit #xuhuong","drive":"https://drive.google.com/file/d/1-p-3J9Bdwl2muItq5vTelz438zK3WK5y/view?usp=drive_link","shopee":"https://s.shopee.vn/3ViOMQD9Ap"},{"id":69,"name":"#thoitrang #phoido #macdep #outfit #xuhuong","drive":"https://drive.google.com/file/d/10JIhi-uHt0WPuRcHR_n14FsyF4qHMubL/view?usp=drive_link","shopee":"https://s.shopee.vn/3ViOMQD9Ap"},{"id":70,"name":"#thoitrang #phoido #macdep #outfit #xuhuong","drive":"https://drive.google.com/file/d/1Vu315nz0v6kKUEx0Jye9c-1AB2N5tu8A/view?usp=drive_link","shopee":"https://s.shopee.vn/30m7lVF3Bk"},{"id":71,"name":"#thoitrang #phoido #macdep #outfit #xuhuong","drive":"https://drive.google.com/file/d/1D07UzVqsbLzIGOm3y1zVWZKnEZvL6JvE/view?usp=drive_link","shopee":"https://s.shopee.vn/3B5XxoEPqn"},{"id":72,"name":"#thoitrang #phoido #macdep #outfit #xuhuong","drive":"https://drive.google.com/file/d/1qZlDFTiRQxsqz2Li90VqRXbGc-l0H2KH/view?usp=drive_link","shopee":"https://s.shopee.vn/2g9HMtGJri"},{"id":73,"name":"#thoitrang #phoido #macdep #outfit #xuhuong","drive":"https://drive.google.com/file/d/1hV1BGu4I8Hw9m0oErAn_eDJpe9XoavG0/view?usp=drive_link","shopee":"https://s.shopee.vn/2g9HMtGJri"},{"id":74,"name":"#thoitrang #phoido #macdep #outfit #xuhuong","drive":"https://drive.google.com/file/d/19AVLapkXKHm5zhOuITv7wYD-TzP3-HoU/view?usp=drive_link","shopee":"https://s.shopee.vn/2qShZCFgWl"},{"id":75,"name":"#thoitrang #phoido #macdep #outfit #xuhuong","drive":"https://drive.google.com/file/d/1mMFJUPQeUHCR3k1F4BSV2ED6cMlxFAXW/view?usp=drive_link","shopee":"https://s.shopee.vn/7prNWNweNk"},{"id":76,"name":"#thoitrang #phoido #macdep #outfit #xuhuong","drive":"https://drive.google.com/file/d/1RPguFFizZezlB91wx-rp5lCBYPHqqajm/view?usp=drive_link","shopee":"https://s.shopee.vn/7prNWNweNk"},{"id":77,"name":"#thoitrang #phoido #macdep #outfit #xuhuong","drive":"https://drive.google.com/file/d/1npbJbxyfsg_3Nyjs_CoiprzrmqaYM8sK/view?usp=drive_link","shopee":"https://s.shopee.vn/7fXxK4xHij"},{"id":78,"name":"#thoitrang #phoido #macdep #outfit #xuhuong","drive":"https://drive.google.com/file/d/1BHh5txoMTOLJHYqv2Bvj26Rwbztwl_x5/view?usp=drive_link","shopee":"https://s.shopee.vn/7VEX7lxv3i"},{"id":79,"name":"#thoitrang #phoido #macdep #outfit #xuhuong","drive":"https://drive.google.com/file/d/1JnINGB4ZMTfAJKrfaLF42IuY0ASi52um/view?usp=drive_link","shopee":"https://s.shopee.vn/7VEX7lxv3i"},{"id":80,"name":"#thoitrang #phoido #macdep #outfit #xuhuong","drive":"https://drive.google.com/file/d/1LbfEq5SEkulMZaaNn3rMoPCIKtRsXhKi/view?usp=drive_link","shopee":"https://s.shopee.vn/7Kv6vSyYOh"},{"id":81,"name":"#thoitrang #phoido #macdep #outfit #xuhuong","drive":"https://drive.google.com/file/d/1mKNdbJis83jhEe6fy0cqgVE2IMzN4vXu/view?usp=drive_link","shopee":"https://s.shopee.vn/7Abgj9zBjg"},{"id":82,"name":"#thoitrang #phoido #macdep #outfit #xuhuong","drive":"https://drive.google.com/file/d/1De0kTIF3xMzyiNGt9s3INyk4NPMQNujm/view?usp=drive_link","shopee":"https://s.shopee.vn/7Abgj9zBjg"},{"id":83,"name":"#thoitrang #phoido #macdep #outfit #xuhuong","drive":"https://drive.google.com/file/d/1jUKdQ6kZvqOGY7PY7CsII-yFXXxp-JUJ/view?usp=drive_link","shopee":"https://s.shopee.vn/70IGWqzp4f"},{"id":84,"name":"#thoitrang #phoido #macdep #outfit #xuhuong","drive":"https://drive.google.com/file/d/1Os6JkcG7JtNJ-YrVRLc7okubnJ4Zu5zJ/view?usp=drive_link","shopee":"https://s.shopee.vn/70IGWqzp4f"},{"id":85,"name":"#thoitrang #phoido #macdep #outfit #xuhuong","drive":"https://drive.google.com/file/d/1WaXVOODKpVAACEwJ9FTv1xCQN76FKv40/view?usp=drive_link","shopee":"https://s.shopee.vn/6pyqKY0SPe"},{"id":86,"name":"#thoitrang #phoido #macdep #outfit #xuhuong","drive":"https://drive.google.com/file/d/1hOgePJUE0n7UHkafZTH9sWvo2vKZzOhP/view?usp=drive_link","shopee":"https://s.shopee.vn/6ffQ8F15kd"},{"id":87,"name":"#thoitrang #phoido #macdep #outfit #xuhuong","drive":"https://drive.google.com/file/d/1W7xUR8cN0KPIuI0i54vyn_yzB33Te4Z3/view?usp=drive_link","shopee":"https://s.shopee.vn/6VLzvw1j5c"},{"id":88,"name":"#thoitrang #phoido #macdep #outfit #xuhuong","drive":"https://drive.google.com/file/d/17kslCbhJN7vtZPnOaA4J6fT4XaRpdk5U/view?usp=drive_link","shopee":"https://s.shopee.vn/6VLzvw1j5c"},{"id":89,"name":"#thoitrang #phoido #macdep #outfit #xuhuong","drive":"https://drive.google.com/file/d/1XZ57nbP6cpZk_qt_sLYh4sjBUyUhnP3z/view?usp=drive_link","shopee":"https://s.shopee.vn/6L2Zjd2MQb"},{"id":90,"name":"#thoitrang #phoido #macdep #outfit #xuhuong","drive":"https://drive.google.com/file/d/11fPza6B0uICx69wCIpoxLrZh_fdMDBSy/view?usp=drive_link","shopee":"https://s.shopee.vn/6L2Zjd2MQb"},{"id":91,"name":"#thoitrang #phoido #macdep #outfit #xuhuong","drive":"https://drive.google.com/file/d/105lghBounG9oZuv51J5FeUnlrI7-dO3l/view?usp=drive_link","shopee":"https://s.shopee.vn/6Aj9XK2zla"},{"id":92,"name":"#thoitrang #phoido #macdep #outfit #xuhuong","drive":"https://drive.google.com/file/d/1Npcl9cyeiFl5juE8BK8J7DYYuv6k0QPh/view?usp=drive_link","shopee":"https://s.shopee.vn/60PjL13d6Z"},{"id":93,"name":"#thoitrang #phoido #macdep #outfit #xuhuong","drive":"https://drive.google.com/file/d/1zqf3soTV9lP9aPMN514FxanXd6sHJ7oR/view?usp=drive_link","shopee":"https://s.shopee.vn/5q6J8i4GRY"},{"id":94,"name":"#thoitrang #phoido #macdep #outfit #xuhuong","drive":"https://drive.google.com/file/d/1WOXsRsBY5cqkKJw_gFYWzDem4LThHTLv/view?usp=drive_link","shopee":"https://s.shopee.vn/5fmswP4tmX"},{"id":95,"name":"#thoitrang #phoido #macdep #outfit #xuhuong","drive":"https://drive.google.com/file/d/1RXLTxv8_3iPNJiu97TOYmmQOOGNshxRQ/view?usp=drive_link","shopee":"https://s.shopee.vn/5VTSk65X7W"},{"id":96,"name":"#thoitrang #phoido #macdep #outfit #xuhuong","drive":"https://drive.google.com/file/d/1XzwYmtO6so7SbpmdNku0If9ivCngm7ZO/view?usp=drive_link","shopee":"https://s.shopee.vn/5LA2Xn6ASV"},{"id":97,"name":"#thoitrang #phoido #macdep #outfit #xuhuong","drive":"https://drive.google.com/file/d/1iLuMNChC6iAIw1fDZDcbofojb8NyP4fw/view?usp=drive_link","shopee":"https://s.shopee.vn/AUs8hHmUyW"},{"id":98,"name":"#thoitrang #phoido #macdep #outfit #xuhuong","drive":"https://drive.google.com/file/d/1g0FibWlNZ-D_Uw_r6zdGfxquUgcNrdvw/view?usp=drive_link","shopee":"https://s.shopee.vn/AUs8hHmUyW"},{"id":99,"name":"#thoitrang #phoido #macdep #outfit #xuhuong","drive":"https://drive.google.com/file/d/1bwPrM5upm73z67ZBTAYO8kccUpUxuHX-/view?usp=drive_link","shopee":"https://s.shopee.vn/AKYiUyn8JV"},{"id":100,"name":"#thoitrang #phoido #macdep #outfit #xuhuong","drive":"https://drive.google.com/file/d/1kpKKt0yHKdMlIPCPxupISFxyaTGRc0xo/view?usp=drive_link","shopee":"https://s.shopee.vn/AKYiUyn8JV"},{"id":101,"name":"#thoitrang #phoido #macdep #outfit #xuhuong","drive":"https://drive.google.com/file/d/1IYzpJWUMdXF36RFF1Tzsqx7xsoFyP8r2/view?usp=drive_link","shopee":"https://s.shopee.vn/AAFIIfnleU"},{"id":102,"name":"#thoitrang #phoido #macdep #outfit #xuhuong","drive":"https://drive.google.com/file/d/1a3xIxlAAPOA0j4FfYpcYwmJhNk-gkpdm/view?usp=drive_link","shopee":"https://s.shopee.vn/AAFIIfnleU"},{"id":103,"name":"#thoitrang #phoido #macdep #outfit #xuhuong","drive":"https://drive.google.com/file/d/1WcNrWANxy-8nEsWaXjJyDaknm9T1kKhm/view?usp=drive_link","shopee":"https://s.shopee.vn/AAFIIfnleU"},{"id":104,"name":"#thoitrang #phoido #macdep #outfit #xuhuong","drive":"https://drive.google.com/file/d/1P8-yWi0tI3zX_hzoj4ZWosbi-vnVGqB4/view?usp=drive_link","shopee":"https://s.shopee.vn/9zvs6MoOzT"},{"id":105,"name":"#thoitrang #phoido #macdep #outfit #xuhuong","drive":"https://drive.google.com/file/d/1rk9PznvNfdOt46awJIaIl7oVF-5a2ouc/view?usp=drive_link","shopee":"https://s.shopee.vn/9zvs6MoOzT"},{"id":106,"name":"#thoitrang #phoido #macdep #outfit #xuhuong","drive":"https://drive.google.com/file/d/1Zg3cPj8frUThFhpOAudaDgPsoSKQOlW6/view?usp=drive_link","shopee":"https://s.shopee.vn/9pcRu3p2KS"},{"id":107,"name":"#thoitrang #phoido #macdep #outfit #xuhuong","drive":"https://drive.google.com/file/d/1dFXxNCNLLEMS8XzgsUb2cOiVIezpnS-M/view?usp=drive_link","shopee":"https://s.shopee.vn/9fJ1hkpffR"},{"id":108,"name":"#thoitrang #phoido #macdep #outfit #xuhuong","drive":"https://drive.google.com/file/d/1lqHZjByVbx_oKv3Jl10Wd-s8nzrYYsH5/view?usp=drive_link","shopee":"https://s.shopee.vn/9fJ1hkpffR"},{"id":109,"name":"#thoitrang #phoido #macdep #outfit #xuhuong","drive":"https://drive.google.com/file/d/1i9b96KVqVP66ZyPcwYw9BF-UewM5ekQ6/view?usp=drive_link","shopee":"https://s.shopee.vn/9UzbVRqJ0Q"},{"id":110,"name":"#thoitrang #phoido #macdep #outfit #xuhuong","drive":"https://drive.google.com/file/d/19LNdyuhC57OsGXoHSlvS49D6pxq7NDtD/view?usp=drive_link","shopee":"https://s.shopee.vn/9UzbVRqJ0Q"},{"id":111,"name":"#thoitrang #phoido #macdep #outfit #xuhuong","drive":"https://drive.google.com/file/d/1EXfHEiSWR7WQK4fmFzmO2TFWQE_zSkK6/view?usp=drive_link","shopee":"https://s.shopee.vn/9KgBJ8qwLP"},{"id":112,"name":"#thoitrang #phoido #macdep #outfit #xuhuong","drive":"https://drive.google.com/file/d/1PybnCyADRZBE6Z7twgygXv7wZn8HVHWQ/view?usp=drive_link","shopee":"https://s.shopee.vn/9AMl6prZgO"},{"id":113,"name":"#thoitrang #phoido #macdep #outfit #xuhuong","drive":"https://drive.google.com/file/d/1UKhq3Qb7Rpd9i5ss9zysvefPZX9Qn-Ur/view?usp=drive_link","shopee":"https://s.shopee.vn/903KuWsD1N"},{"id":114,"name":"#thoitrang #phoido #macdep #outfit #xuhuong","drive":"https://drive.google.com/file/d/1aIVSPWHfQe1OodLQ001xPmWLp8jZg_QX/view?usp=drive_link","shopee":"https://s.shopee.vn/903KuWsD1N"},{"id":115,"name":"#thoitrang #phoido #macdep #outfit #xuhuong","drive":"https://drive.google.com/file/d/18iludw2hyiDikhpdTvIcwcLfDO7f9RrX/view?usp=drive_link","shopee":"https://s.shopee.vn/8pjuiDsqMM"},{"id":116,"name":"#thoitrang #phoido #macdep #outfit #xuhuong","drive":"https://drive.google.com/file/d/1928b_HJcFx88wXqpx03VwtuMZHQiT7ZM/view?usp=drive_link","shopee":"https://s.shopee.vn/8pjuiDsqMM"},{"id":117,"name":"#thoitrang #phoido #macdep #outfit #xuhuong","drive":"https://drive.google.com/file/d/1UHcgB0J1kDq6xkOlWVQMzHGeA42Wz6_p/view?usp=drive_link","shopee":"https://s.shopee.vn/8fQUVutThL"},{"id":118,"name":"#thoitrang #phoido #macdep #outfit #xuhuong","drive":"https://drive.google.com/file/d/1p12exXfjUjVTIaaZdU94NZac7FF36Oqr/view?usp=drive_link","shopee":"https://s.shopee.vn/8V74Jbu72K"},{"id":119,"name":"#thoitrang #phoido #macdep #outfit #xuhuong","drive":"https://drive.google.com/file/d/1_giZ7lxnBPlfa5iVkGINueo6sV67_Q6a/view?usp=drive_link","shopee":"https://s.shopee.vn/8Kne7IukNJ"},{"id":120,"name":"#thoitrang #phoido #macdep #outfit #xuhuong","drive":"https://drive.google.com/file/d/1j-WT6iYaqGiiX2kv1AFNYMMNrnLe6el5/view?usp=drive_link","shopee":"https://s.shopee.vn/8AUDuzvNiI"},{"id":121,"name":"#thoitrang #phoido #macdep #outfit #xuhuong","drive":"https://drive.google.com/file/d/1U_63fkMTRD_pgWyRe_ZbbF6XtCuAl35z/view?usp=drive_link","shopee":"https://s.shopee.vn/80Anigw13H"},{"id":122,"name":"#thoitrang #phoido #macdep #outfit #xuhuong","drive":"https://drive.google.com/file/d/1Ybd5IQGNn4yrvQh91yYBDRX2hQLoHd2f/view?usp=drive_link","shopee":"https://s.shopee.vn/2VprAaGxDE"},{"id":123,"name":"#thoitrang #phoido #macdep #outfit #xuhuong","drive":"https://drive.google.com/file/d/1hJPTkLNuVO9aNNEyiAu0xN7NB4LAEAVq/view?usp=drive_link","shopee":"https://s.shopee.vn/2VprAaGxDE"},{"id":124,"name":"#thoitrang #phoido #macdep #outfit #xuhuong","drive":"https://drive.google.com/file/d/1-SlmhGJ3VBlLpSDfc_O7D0Azl-XjSit3/view?usp=drive_link","shopee":"https://s.shopee.vn/2VprAaGxDE"},{"id":125,"name":"#thoitrang #phoido #macdep #outfit #xuhuong","drive":"https://drive.google.com/file/d/1gWV66EYE9xyUVrLGtml4PhpBnpuFuCVC/view?usp=drive_link","shopee":"https://s.shopee.vn/2VprAaGxDE"},{"id":126,"name":"#thoitrang #phoido #macdep #outfit #xuhuong","drive":"https://drive.google.com/file/d/1ufUuN2BPMKhRc5vcevaC9TiLD51a5Sxf/view?usp=drive_link","shopee":"https://s.shopee.vn/2LWQyHHaYD"},{"id":127,"name":"#thoitrang #phoido #macdep #outfit #xuhuong","drive":"https://drive.google.com/file/d/1oQZMEXVHbxAUW78eREqGLDjQPodN6WDN/view?usp=drive_link","shopee":"https://s.shopee.vn/2BD0lyIDtC"},{"id":128,"name":"#thoitrang #phoido #macdep #outfit #xuhuong","drive":"https://drive.google.com/file/d/1FxM6wngF5zodIFSquqrX0pyMD6nNOIAI/view?usp=drive_link","shopee":"https://s.shopee.vn/2BD0lyIDtC"},{"id":129,"name":"#thoitrang #phoido #macdep #outfit #xuhuong","drive":"https://drive.google.com/file/d/1DcH-iwcEK1Br5JYFmAypEiX9zXcrZIHE/view?usp=drive_link","shopee":"https://s.shopee.vn/2BD0lyIDtC"},{"id":130,"name":"#thoitrang #phoido #macdep #outfit #xuhuong","drive":"https://drive.google.com/file/d/1UowyUoaAmUGCRSq2-OTurHPdTU3fDctj/view?usp=drive_link","shopee":"https://s.shopee.vn/20taZfIrEB"},{"id":131,"name":"#thoitrang #phoido #macdep #outfit #xuhuong","drive":"https://drive.google.com/file/d/1eEg82Sidj8HRjqzKiV85kD0a5F-O4ote/view?usp=drive_link","shopee":"https://s.shopee.vn/1qaANMJUZA"},{"id":132,"name":"#thoitrang #phoido #macdep #outfit #xuhuong","drive":"https://drive.google.com/file/d/1IwQ7_uepVxsXOREJBCOsM2Zd3ldCj9zW/view?usp=drive_link","shopee":"https://s.shopee.vn/1gGkB3K7u9"},{"id":133,"name":"#thoitrang #phoido #macdep #outfit #xuhuong","drive":"https://drive.google.com/file/d/1aKxfkIzzOA5rdJOwOUbwiYGS8gGSI1SZ/view?usp=drive_link","shopee":"https://s.shopee.vn/1gGkB3K7u9"},{"id":134,"name":"#thoitrang #phoido #macdep #outfit #xuhuong","drive":"https://drive.google.com/file/d/1-5YYVcIbwsW8V8wXMqJhfRmlHTm8SFgz/view?usp=drive_link","shopee":"https://s.shopee.vn/1VxJykKlF8"},{"id":135,"name":"#thoitrang #phoido #macdep #outfit #xuhuong","drive":"https://drive.google.com/file/d/1YQsejNdERbr5DKODYwKKUddqCDTHgSlZ/view?usp=drive_link","shopee":"https://s.shopee.vn/1VxJykKlF8"},{"id":136,"name":"#thoitrang #phoido #macdep #outfit #xuhuong","drive":"https://drive.google.com/file/d/16nQyd5u1NP7walMaTZdaEkEnsXUTmtLK/view?usp=drive_link","shopee":"https://s.shopee.vn/1LdtmRLOa7"},{"id":137,"name":"#thoitrang #phoido #macdep #outfit #xuhuong","drive":"https://drive.google.com/file/d/1AQSbh53zb9F3tQzoLnBmTrYmLcbVce6N/view?usp=drive_link","shopee":"https://s.shopee.vn/1BKTa8M1v6"},{"id":138,"name":"#thoitrang #phoido #macdep #outfit #xuhuong","drive":"https://drive.google.com/file/d/1YT7TBF-1BTVOoFQJ8r4UhW5TeVMdPRqd/view?usp=drive_link","shopee":"https://s.shopee.vn/1113NpMfG5"},{"id":139,"name":"#thoitrang #phoido #macdep #outfit #xuhuong","drive":"https://drive.google.com/file/d/1dKfyAwtokWIDXi14beFaGgIyLMuZTimZ/view?usp=drive_link","shopee":"https://s.shopee.vn/qhdBWNIb4"},{"id":140,"name":"#thoitrang #phoido #macdep #outfit #xuhuong","drive":"https://drive.google.com/file/d/1DpGaVnL0G63sf5yHzZkDPZzQ3cKHOLLC/view?usp=drive_link","shopee":"https://s.shopee.vn/gOCzDNvw3"},{"id":141,"name":"#thoitrang #phoido #macdep #outfit #xuhuong","drive":"https://drive.google.com/file/d/1pjRJGNwY_bNgHXVHVkAKg76SPNEVwuwZ/view?usp=drive_link","shopee":"https://s.shopee.vn/W4mmuOZH2"},{"id":142,"name":"#thoitrang #phoido #macdep #outfit #xuhuong","drive":"https://drive.google.com/file/d/1ksvqtiOrwy8J0RIu28ZVSsTp-e8_RdCH/view?usp=drive_link","shopee":"https://s.shopee.vn/LlMabPCc1"},{"id":143,"name":"#thoitrang #phoido #macdep #outfit #xuhuong","drive":"https://drive.google.com/file/d/1LWW8O6fvmKjJv1qBQPyjY4HpuKD--dSn/view?usp=drive_link","shopee":"https://s.shopee.vn/BRwOIPpx0"},{"id":144,"name":"#thoitrang #phoido #macdep #outfit #xuhuong","drive":"https://drive.google.com/file/d/1ze4ZZbXlf1oE007n7LuLB_E7ORouR1bS/view?usp=drive_link","shopee":"https://s.shopee.vn/18WBzQTHz"},{"id":145,"name":"#thoitrang #phoido #macdep #outfit #xuhuong","drive":"https://drive.google.com/file/d/1ByyAkwxHlJ7FaPeUf10JEuw_jCO5NC12/view?usp=drive_link","shopee":"https://s.shopee.vn/5AqcLU6no0"},{"id":146,"name":"#thoitrang #phoido #macdep #outfit #xuhuong","drive":"https://drive.google.com/file/d/1Jcn9eR8UFU9qDl3DGzSKgPVbLlrrgeev/view?usp=drive_link","shopee":"https://s.shopee.vn/50XC9B7R8z"},{"id":147,"name":"#thoitrang #phoido #macdep #outfit #xuhuong","drive":"https://drive.google.com/file/d/16jG3fYm0MumJ2zo6i7Q7Gbt1syzMecIU/view?usp=drive_link","shopee":"https://s.shopee.vn/30m7lVJWEO"},{"id":148,"name":"#thoitrang #phoido #macdep #outfit #xuhuong","drive":"https://drive.google.com/file/d/1bNEzb8XBoYZ08sn_KBtdC9lMTuDmo-6P/view?usp=drive_link","shopee":"https://s.shopee.vn/3B5XxoIstR"},{"id":149,"name":"#thoitrang #phoido #macdep #outfit #xuhuong","drive":"https://drive.google.com/file/d/19uaP9ECsYggnDr9zgAkRztAU8OpTqozn/view?usp=drive_link","shopee":"https://s.shopee.vn/2g9HMtKmuM"},{"id":150,"name":"#thoitrang #phoido #macdep #outfit #xuhuong","drive":"https://drive.google.com/file/d/14mh8yaCpF-D3bBRQc3NDkinytvhrNL5P/view?usp=drive_link","shopee":"https://s.shopee.vn/2qShZCK9ZP"},{"id":151,"name":"#thoitrang #phoido #macdep #outfit #xuhuong","drive":"https://drive.google.com/file/d/1Yj_xnFBBrrNOlAVKdszpO258HY55fSad/view?usp=drive_link","shopee":"https://s.shopee.vn/50XC9BBuAq"},{"id":152,"name":"#thoitrang #phoido #macdep #outfit #xuhuong","drive":"https://drive.google.com/file/d/1PKk69tPsZ9oM-ybKP_u9ET2ogXllN2Pb/view?usp=drive_link","shopee":"https://s.shopee.vn/5AqcLUBGpt"},{"id":153,"name":"#thoitrang #phoido #macdep #outfit #xuhuong","drive":"https://drive.google.com/file/d/1Qvsi2feNtaWpyZK0JwCQJ6XCzCTAoTts/view?usp=drive_link","shopee":"https://s.shopee.vn/4fuLkZDAqo"},{"id":154,"name":"#thoitrang #phoido #macdep #outfit #xuhuong","drive":"https://drive.google.com/file/d/1a-5AL5cItoO40PIDPxS4YcWV8mZSesTy/view?usp=drive_link","shopee":"https://s.shopee.vn/4qDlwsCXVr"},{"id":155,"name":"#thoitrang #phoido #macdep #outfit #xuhuong","drive":"https://drive.google.com/file/d/1cc8KOHYmowCsxzcMOMIG4CIWkzkbdfZh/view?usp=drive_link","shopee":"https://s.shopee.vn/4LHVLxERWm"},{"id":156,"name":"#thoitrang #phoido #macdep #outfit #xuhuong","drive":"https://drive.google.com/file/d/1U-C5FRZgkzEfOSIzU5y6KL0VzkNuYuwS/view?usp=drive_link","shopee":"https://s.shopee.vn/4VavYGDoBp"},{"id":157,"name":"#thoitrang #phoido #macdep #outfit #xuhuong","drive":"https://drive.google.com/file/d/19Hu4BbugQt7_nB6HaPmBY9v_H4Jux4zm/view?usp=drive_link","shopee":"https://s.shopee.vn/40eexLFiCk"},{"id":158,"name":"#thoitrang #phoido #macdep #outfit #xuhuong","drive":"https://drive.google.com/file/d/1bJSIQV9Zbn_rDsaQXXMSa8DNjCn-zjQ2/view?usp=drive_link","shopee":"https://s.shopee.vn/4Ay59eF4rn"},{"id":159,"name":"#thoitrang #phoido #macdep #outfit #xuhuong","drive":"https://drive.google.com/file/d/1YixS665gzGlIh1XLXKVKDHTM5CEzC5ZU/view?usp=drive_link","shopee":"https://s.shopee.vn/6VLzvw6C8G"},{"id":160,"name":"#thoitrang #phoido #macdep #outfit #xuhuong","drive":"https://drive.google.com/file/d/1yiaxZJmRgW7Z7ZE7o12MbMbSVSkOAzfE/view?usp=drive_link","shopee":"https://s.shopee.vn/6L2Zjd6pTF"},{"id":161,"name":"#thoitrang #phoido #macdep #outfit #xuhuong","drive":"https://drive.google.com/file/d/1yCq7P7XMyjTVN108Y7x19b61Y677S-JA/view?usp=drive_link","shopee":"https://s.shopee.vn/6Aj9XK7SoE"},{"id":162,"name":"#thoitrang #phoido #macdep #outfit #xuhuong","drive":"https://drive.google.com/file/d/1tOyN7igVM2rC1qkZ6cRn5PWHeEgVdSOj/view?usp=drive_link","shopee":"https://s.shopee.vn/60PjL1869D"},{"id":163,"name":"#thoitrang #phoido #macdep #outfit #xuhuong","drive":"https://drive.google.com/file/d/19pJ709Fo92IwdxF0P1_BmABdkb3ixhOP/view?usp=drive_link","shopee":"https://s.shopee.vn/60PjL1869D"},{"id":164,"name":"#thoitrang #phoido #macdep #outfit #xuhuong","drive":"https://drive.google.com/file/d/1ubmPN4TMHv4n6eTpFNGw0dIfC_saCZR0/view?usp=drive_link","shopee":"https://s.shopee.vn/60PjL1869D"},{"id":165,"name":"#thoitrang #phoido #macdep #outfit #xuhuong","drive":"https://drive.google.com/file/d/1NJ48OortKfAnUASAYffDhgrb-PNuLClL/view?usp=drive_link","shopee":"https://s.shopee.vn/60PjL1869D"},{"id":166,"name":"#thoitrang #phoido #macdep #outfit #xuhuong","drive":"https://drive.google.com/file/d/1eCM90GgHd85Hz16Gb9zNIb897rJUEJ_T/view?usp=drive_link","shopee":"https://s.shopee.vn/5q6J8i8jUC"},{"id":167,"name":"#thoitrang #phoido #macdep #outfit #xuhuong","drive":"https://drive.google.com/file/d/1dR5R1Fb19bPSERnuKV_ltqIDCSQ9U72Z/view?usp=drive_link","shopee":"https://s.shopee.vn/5fmswP9MpB"},{"id":168,"name":"#thoitrang #phoido #macdep #outfit #xuhuong","drive":"https://drive.google.com/file/d/12IdIG_35wn_nZsSTPcBqQduUtEtX-Bm5/view?usp=drive_link","shopee":"https://s.shopee.vn/5VTSk6A0AA"},{"id":169,"name":"#thoitrang #phoido #macdep #outfit #xuhuong","drive":"https://drive.google.com/file/d/1pSOSuWDCcGI3vjSP-NRjI4N1zkWP-q_O/view?usp=drive_link","shopee":"https://s.shopee.vn/5LA2XnAdV9"},{"id":170,"name":"#thoitrang #phoido #macdep #outfit #xuhuong","drive":"https://drive.google.com/file/d/1h37Dy0-c52U1NSJ_3Sexqhln30XxQzkj/view?usp=drive_link","shopee":"https://s.shopee.vn/7prNWO17Qe"},{"id":171,"name":"#thoitrang #phoido #macdep #outfit #xuhuong","drive":"https://drive.google.com/file/d/1T8uT0fgdYe8iCR0pPZBfs91Ngt4kAmN_/view?usp=drive_link","shopee":"https://s.shopee.vn/7fXxK51kld"},{"id":172,"name":"#thoitrang #phoido #macdep #outfit #xuhuong","drive":"https://drive.google.com/file/d/1rVAdR0EhDbkxBtKXHCKV9QATq07zCVUF/view?usp=drive_link","shopee":"https://s.shopee.vn/7VEX7m2O6c"},{"id":173,"name":"#thoitrang #phoido #macdep #outfit #xuhuong","drive":"https://drive.google.com/file/d/1PzAXlh7I2YeGA37xYrogpCVgTuqKZfef/view?usp=drive_link","shopee":"https://s.shopee.vn/7Kv6vT31Rb"},{"id":174,"name":"#thoitrang #phoido #macdep #outfit #xuhuong","drive":"https://drive.google.com/file/d/1Z3AjBISOfTNn6dLwenkc15x6FoyIJi7Z/view?usp=drive_link","shopee":"https://s.shopee.vn/7AbgjA3ema"},{"id":175,"name":"#thoitrang #phoido #macdep #outfit #xuhuong","drive":"https://drive.google.com/file/d/11LCjEbxdPqKGcSMqwHmzPn2wbVtkY1tt/view?usp=drive_link","shopee":"https://s.shopee.vn/70IGWr4I7Z"},{"id":176,"name":"#thoitrang #phoido #macdep #outfit #xuhuong","drive":"https://drive.google.com/file/d/1VejadugDFwEs1BtVDKQfZD3UMAiTDxPR/view?usp=drive_link","shopee":"https://s.shopee.vn/6pyqKY4vSY"},{"id":177,"name":"#thoitrang #phoido #macdep #outfit #xuhuong","drive":"https://drive.google.com/file/d/1r2nGS1IY0Im8cG8eb484LTCPh_fCBr-t/view?usp=drive_link","shopee":"https://s.shopee.vn/6ffQ8F5YnX"},{"id":178,"name":"#thoitrang #phoido #macdep #outfit #xuhuong","drive":"https://drive.google.com/file/d/12MmbIYdOTB7qaE3ReT4ddXd3rHG1Mqqi/view?usp=drive_link","shopee":"https://s.shopee.vn/9AMl6pw2j2"},{"id":179,"name":"#thoitrang #phoido #macdep #outfit #xuhuong","drive":"https://drive.google.com/file/d/1oSBsh2Fx994jrrETnWNaEgvsojnyTeti/view?usp=drive_link","shopee":"https://s.shopee.vn/903KuWwg41"},{"id":180,"name":"#thoitrang #phoido #macdep #outfit #xuhuong","drive":"https://drive.google.com/file/d/1Y9mFPp-IR-eEqpVRnyXyklj_GE94BcFr/view?usp=drive_link","shopee":"https://s.shopee.vn/8pjuiDxJP0"},{"id":181,"name":"#thoitrang #phoido #macdep #outfit #xuhuong","drive":"https://drive.google.com/file/d/14bou8H7QIX3FIMDqKXdpneujgbqMPfkJ/view?usp=drive_link","shopee":"https://s.shopee.vn/8fQUVuxwjz"},{"id":182,"name":"#thoitrang #phoido #macdep #outfit #xuhuong","drive":"https://drive.google.com/file/d/191OoWORFxvKPgUP88KjFm_oaSmi3bqSu/view?usp=drive_link","shopee":"https://s.shopee.vn/8V74Jbya4y"},{"id":183,"name":"#thoitrang #phoido #macdep #outfit #xuhuong","drive":"https://drive.google.com/file/d/1Y8YAKUPT2UKZbfMhbvTdqQa71peTt0Gf/view?usp=drive_link","shopee":"https://s.shopee.vn/8V74Jbya4y"},{"id":184,"name":"#thoitrang #phoido #macdep #outfit #xuhuong","drive":"https://drive.google.com/file/d/1i8zCxkeFoijq_fIdFLV3KkoqtYdsSdAR/view?usp=drive_link","shopee":"https://s.shopee.vn/8Kne7IzDPx"},{"id":185,"name":"#thoitrang #phoido #macdep #outfit #xuhuong","drive":"https://drive.google.com/file/d/1ANmxjaao17jSgTteMSyyR4eqKoKyBZ3D/view?usp=drive_link","shopee":"https://s.shopee.vn/8Kne7IzDPx"},{"id":186,"name":"#thoitrang #phoido #macdep #outfit #xuhuong","drive":"https://drive.google.com/file/d/14qiY5-Lk1xD3c3h5nN9lBtsKE-ixh9JT/view?usp=drive_link","shopee":"https://s.shopee.vn/8AUDuzzqkw"},{"id":187,"name":"#thoitrang #phoido #macdep #outfit #xuhuong","drive":"https://drive.google.com/file/d/1E568KmbQzl7Wu2drNxnSsZy3BBNNKKhv/view?usp=drive_link","shopee":"https://s.shopee.vn/80Anih0U5v"},{"id":188,"name":"#thoitrang #phoido #macdep #outfit #xuhuong","drive":"https://drive.google.com/file/d/1U7uee92g_2GyC7kkv7as-BGbEi89-IM1/view?usp=drive_link","shopee":"https://s.shopee.vn/80Anih0U5v"},{"id":189,"name":"#thoitrang #phoido #macdep #outfit #xuhuong","drive":"https://drive.google.com/file/d/1pQQVbPz6CYMixrvnIDPLet_aE31YLUMP/view?usp=drive_link","shopee":"https://s.shopee.vn/80Anih0U5v"},{"id":190,"name":"#thoitrang #phoido #macdep #outfit #xuhuong","drive":"https://drive.google.com/file/d/190XQagxahFCnZRiVUo3OAEPYaoTZ9TOp/view?usp=drive_link","shopee":"https://s.shopee.vn/80Anih0U5v"},{"id":191,"name":"#thoitrang #phoido #macdep #outfit #xuhuong","drive":"https://drive.google.com/file/d/1RBwDO2FKprxwYP2Cd_2SETcRUZkBH-s0/view?usp=drive_link","shopee":"https://s.shopee.vn/80Anih0U5v"},{"id":192,"name":"#thoitrang #phoido #macdep #outfit #xuhuong","drive":"https://drive.google.com/file/d/1T3TAq_0_qaSVw7b8bzky2Ky3_KDsUP5J/view?usp=drive_link","shopee":"https://s.shopee.vn/AUs8hHqy1Q"},{"id":193,"name":"#thoitrang #phoido #macdep #outfit #xuhuong","drive":"https://drive.google.com/file/d/1T2CjQaKJ3M86hRsPRyqjs3AQ0RAFHkMV/view?usp=drive_link","shopee":"https://s.shopee.vn/AUs8hHqy1Q"},{"id":194,"name":"#thoitrang #phoido #macdep #outfit #xuhuong","drive":"https://drive.google.com/file/d/1n7CV8uxyJho1BKTDQl-XkuMfYxkCe5Zz/view?usp=drive_link","shopee":"https://s.shopee.vn/AUs8hHqy1Q"},{"id":195,"name":"#thoitrang #phoido #macdep #outfit #xuhuong","drive":"https://drive.google.com/file/d/10TbijVnf271z93-5Hj7e9Jp7oqc3Zpi9/view?usp=drive_link","shopee":"https://s.shopee.vn/AUs8hHqy1Q"},{"id":196,"name":"#thoitrang #phoido #macdep #outfit #xuhuong","drive":"https://drive.google.com/file/d/1lkchJsxCF4nvU2gJ1Q8OoK450jJOb6AL/view?usp=drive_link","shopee":"https://s.shopee.vn/AUs8hHqy1Q"},{"id":197,"name":"#thoitrang #phoido #macdep #outfit #xuhuong","drive":"https://drive.google.com/file/d/1tLGw7VtvU1gUdBl0g0gRoHEk0a6cqh6j/view?usp=drive_link","shopee":"https://s.shopee.vn/AKYiUyrbMP"},{"id":198,"name":"#thoitrang #phoido #macdep #outfit #xuhuong","drive":"https://drive.google.com/file/d/1HdJx7rJnt8YBzeCcSfThxqMi5moAFMhK/view?usp=drive_link","shopee":"https://s.shopee.vn/AKYiUyrbMP"},{"id":199,"name":"#thoitrang #phoido #macdep #outfit #xuhuong","drive":"https://drive.google.com/file/d/1cTV43N7bJDzgwDk55_egSacJ2wj8Fnd2/view?usp=drive_link","shopee":"https://s.shopee.vn/AKYiUyrbMP"},{"id":200,"name":"#thoitrang #phoido #macdep #outfit #xuhuong","drive":"https://drive.google.com/file/d/1-en_Qm00PtcZFStxZswcIPBwgtiQTKRT/view?usp=drive_link","shopee":"https://s.shopee.vn/AKYiUyrbMP"},{"id":201,"name":"#thoitrang #phoido #macdep #outfit #xuhuong","drive":"https://drive.google.com/file/d/1Mr1OG3jdnELxNgFeTBvj4FgcTtbcfelg/view?usp=drive_link","shopee":"https://s.shopee.vn/AAFIIfsEhO"},{"id":202,"name":"#thoitrang #phoido #macdep #outfit #xuhuong","drive":"https://drive.google.com/file/d/1o3crdX1AQ9Ql1pAwVuWkX0jxyCQ1iwq-/view?usp=drive_link","shopee":"https://s.shopee.vn/9zvs6Mss2N"},{"id":203,"name":"#thoitrang #phoido #macdep #outfit #xuhuong","drive":"https://drive.google.com/file/d/1tXPKeUxh41srnJQdQQS1qgEaSIEKWzYJ/view?usp=drive_link","shopee":"https://s.shopee.vn/9zvs6Mss2N"},{"id":204,"name":"#thoitrang #phoido #macdep #outfit #xuhuong","drive":"https://drive.google.com/file/d/1BiQdu9c4oNzXPJc4CoBKGZT1quEybBYq/view?usp=drive_link","shopee":"https://s.shopee.vn/9zvs6Mss2N"},{"id":205,"name":"#thoitrang #phoido #macdep #outfit #xuhuong","drive":"https://drive.google.com/file/d/1CsEI7zzv2sVcYW9_y_mA7ZzjxiEq6rIM/view?usp=drive_link","shopee":"https://s.shopee.vn/9zvs6Mss2N"},{"id":206,"name":"#thoitrang #phoido #macdep #outfit #xuhuong","drive":"https://drive.google.com/file/d/1qefqfgQnO6OdnzJPdOnxXISslirIwU-m/view?usp=drive_link","shopee":"https://s.shopee.vn/9zvs6Mss2N"},{"id":207,"name":"#thoitrang #phoido #macdep #outfit #xuhuong","drive":"https://drive.google.com/file/d/1SWdHlFuUlRyAfQkMP5OQUtDDuGZIR-cY/view?usp=drive_link","shopee":"https://s.shopee.vn/9pcRu3tVNM"},{"id":208,"name":"#thoitrang #phoido #macdep #outfit #xuhuong","drive":"https://drive.google.com/file/d/1o_pFRm4S_2jqKM3GfDhrVp_sr8g-GEp7/view?usp=drive_link","shopee":"https://s.shopee.vn/9pcRu3tVNM"},{"id":209,"name":"#thoitrang #phoido #macdep #outfit #xuhuong","drive":"https://drive.google.com/file/d/1n62XessNx3l5cZLSjO1zhqQPpGPT-q4x/view?usp=drive_link","shopee":"https://s.shopee.vn/9pcRu3tVNM"},{"id":210,"name":"#thoitrang #phoido #macdep #outfit #xuhuong","drive":"https://drive.google.com/file/d/1wlQRNQAEzI3BcS47mfpDGRUtzr-p3J73/view?usp=drive_link","shopee":"https://s.shopee.vn/9pcRu3tVNM"},{"id":211,"name":"#thoitrang #phoido #macdep #outfit #xuhuong","drive":"https://drive.google.com/file/d/1ABUruU0XXGlKz-bU3RCRK4cATZuD4p87/view?usp=drive_link","shopee":"https://s.shopee.vn/9fJ1hku8iL"},{"id":212,"name":"#thoitrang #phoido #macdep #outfit #xuhuong","drive":"https://drive.google.com/file/d/1WDgFEDhDIvVffhxLJr9yB57Cz69Obe2j/view?usp=drive_link","shopee":"https://s.shopee.vn/9UzbVRum3K"},{"id":213,"name":"#thoitrang #phoido #macdep #outfit #xuhuong","drive":"https://drive.google.com/file/d/1dC_QxEtmDAImVWKCnxMhkSQORQXcHLfS/view?usp=drive_link","shopee":"https://s.shopee.vn/9KgBJ8vPOJ"},{"id":214,"name":"#thoitrang #phoido #macdep #outfit #xuhuong","drive":"https://drive.google.com/file/d/1s-JcAmWD7mKowzTnRaBo-tEjX6l0zYux/view?usp=drive_link","shopee":"https://s.shopee.vn/1BKTa8QUxk"},{"id":215,"name":"#thoitrang #phoido #macdep #outfit #xuhuong","drive":"https://drive.google.com/file/d/1cZhYHhjbHOchSSSaKpfAdcpYsvojaMSy/view?usp=drive_link","shopee":"https://s.shopee.vn/1113NpR8Ij"},{"id":216,"name":"#thoitrang #phoido #macdep #outfit #xuhuong","drive":"https://drive.google.com/file/d/1TdupiSnUEPuxk83O-6ed3Pf-sb4b04Yn/view?usp=drive_link","shopee":"https://s.shopee.vn/qhdBWRldi"},{"id":217,"name":"#thoitrang #phoido #macdep #outfit #xuhuong","drive":"https://drive.google.com/file/d/1naOkqMcxbktb9D7zSt9H69PIV6yo0LQ3/view?usp=drive_link","shopee":"https://s.shopee.vn/gOCzDSOyh"},{"id":218,"name":"#thoitrang #phoido #macdep #outfit #xuhuong","drive":"https://drive.google.com/file/d/1O9qTW67svp7Nsqb5XeitqQp7bgvev_Ka/view?usp=drive_link","shopee":"https://s.shopee.vn/gOCzDSOyh"},{"id":219,"name":"#thoitrang #phoido #macdep #outfit #xuhuong","drive":"https://drive.google.com/file/d/1gpfS1GeK5lVSyrjp46z4tl5y_DHIVdG4/view?usp=drive_link","shopee":"https://s.shopee.vn/W4mmuT2Jg"},{"id":220,"name":"#thoitrang #phoido #macdep #outfit #xuhuong","drive":"https://drive.google.com/file/d/17852cBcrbexleQRkACCAVFr7BrLmImlR/view?usp=drive_link","shopee":"https://s.shopee.vn/LlMabTfef"},{"id":221,"name":"#thoitrang #phoido #macdep #outfit #xuhuong","drive":"https://drive.google.com/file/d/1pV9idNDpRYPJ2nafnlDfIhVzLAP2y4v8/view?usp=drive_link","shopee":"https://s.shopee.vn/BRwOIUIze"},{"id":222,"name":"#thoitrang #phoido #macdep #outfit #xuhuong","drive":"https://drive.google.com/file/d/18C_mX3qJXjyRs9xk5rpWrYVZTeS24OGa/view?usp=drive_link","shopee":"https://s.shopee.vn/18WBzUwKd"},{"id":223,"name":"#thoitrang #phoido #macdep #outfit #xuhuong","drive":"https://drive.google.com/file/d/14XeL31BdmqWe7PiXHexhuUNnS3ydRZgY/view?usp=drive_link","shopee":"https://s.shopee.vn/2VprAaLQG8"},{"id":224,"name":"#thoitrang #phoido #macdep #outfit #xuhuong","drive":"https://drive.google.com/file/d/1HVULRciq7G0HtRm96f7_EEdR_GO6j-O6/view?usp=drive_link","shopee":"https://s.shopee.vn/2LWQyHM3b7"},{"id":225,"name":"#thoitrang #phoido #macdep #outfit #xuhuong","drive":"https://drive.google.com/file/d/1hS9D-0TUqNW78zLr_GRAz5t5Btw-0hdL/view?usp=drive_link","shopee":"https://s.shopee.vn/2BD0lyMgw6"},{"id":226,"name":"#thoitrang #phoido #macdep #outfit #xuhuong","drive":"https://drive.google.com/file/d/1a1tOSBFn_0mgSC6e7f2qO7Egn77cU8yA/view?usp=drive_link","shopee":"https://s.shopee.vn/20taZfNKH5"},{"id":227,"name":"#thoitrang #phoido #macdep #outfit #xuhuong","drive":"https://drive.google.com/file/d/10EZa8K80cxdgH2lu3TQU9EpanbPYQyy5/view?usp=drive_link","shopee":"https://s.shopee.vn/1qaANMNxc4"},{"id":228,"name":"#thoitrang #phoido #macdep #outfit #xuhuong","drive":"https://drive.google.com/file/d/1NgObMfLpRj8qOHVLe22XAlIaZpUgm4Jh/view?usp=drive_link","shopee":"https://s.shopee.vn/1gGkB3Oax3"},{"id":229,"name":"#thoitrang #phoido #macdep #outfit #xuhuong","drive":"https://drive.google.com/file/d/1gVhbQ-Z5TZj_54-f7NoIjbcPoPqgxoVO/view?usp=drive_link","shopee":"https://s.shopee.vn/1VxJykPEI2"},{"id":230,"name":"#thoitrang #phoido #macdep #outfit #xuhuong","drive":"https://drive.google.com/file/d/1wD4jXAYTzmspjx2F_ACwbehIHSAQpiQg/view?usp=drive_link","shopee":"https://s.shopee.vn/1LdtmRPrd1"},{"id":231,"name":"#thoitrang #phoido #macdep #outfit #xuhuong","drive":"https://drive.google.com/file/d/1nDtdRMWQ46vI6WlM2vDQKubthw0DGodo/view?usp=drive_link","shopee":"https://s.shopee.vn/3qLEl2GLYW"},{"id":232,"name":"#thoitrang #phoido #macdep #outfit #xuhuong","drive":"https://drive.google.com/file/d/1B9NC099d6B485bXN2_zi57tMVESCf5-h/view?usp=drive_link","shopee":"https://s.shopee.vn/3g1oYjGytV"},{"id":233,"name":"#thoitrang #phoido #macdep #outfit #xuhuong","drive":"https://drive.google.com/file/d/1lsn6hqw_o5-yPPo8fQcBh7NIwuDTNZQs/view?usp=drive_link","shopee":"https://s.shopee.vn/3ViOMQHcEU"},{"id":234,"name":"#thoitrang #phoido #macdep #outfit #xuhuong","drive":"https://drive.google.com/file/d/1PIpK_Na78IAVZJ_4X_WASfHrBL1Xb8fb/view?usp=drive_link","shopee":"https://s.shopee.vn/3LOyA7IFZT"},{"id":235,"name":"#thoitrang #phoido #macdep #outfit #xuhuong","drive":"https://drive.google.com/file/d/1sz2U33Y34EBqGtqgXyId7IXOjZrk2OwT/view?usp=drive_link","shopee":"https://s.shopee.vn/3B5XxoIsuS"},{"id":236,"name":"#thoitrang #phoido #macdep #outfit #xuhuong","drive":"https://drive.google.com/file/d/1it3_dI4pMfC2T7qTUTa-I-MQAldQumih/view?usp=drive_link","shopee":"https://s.shopee.vn/30m7lVJWFR"},{"id":237,"name":"#thoitrang #phoido #macdep #outfit #xuhuong","drive":"https://drive.google.com/file/d/189JNZih0ylNzcef1rWQlya5q9CxogQgT/view?usp=drive_link","shopee":"https://s.shopee.vn/2qShZCK9aQ"},{"id":238,"name":"#thoitrang #phoido #macdep #outfit #xuhuong","drive":"https://drive.google.com/file/d/10lvVumz2EUheXIRCamXFkgzqW6QuZhUo/view?usp=drive_link","shopee":"https://s.shopee.vn/2g9HMtKmvP"},{"id":239,"name":"#thoitrang #phoido #macdep #outfit #xuhuong","drive":"https://drive.google.com/file/d/1gqcRsDcLpkCwXwxhFC8bcYZcUVUeNhp0/view?usp=drive_link","shopee":"https://s.shopee.vn/5AqcLUBGqu"},{"id":240,"name":"#thoitrang #phoido #macdep #outfit #xuhuong","drive":"https://drive.google.com/file/d/1_Y0k1syc8ra6AfoiBGDKGUecB6gXOCuM/view?usp=drive_link","shopee":"https://s.shopee.vn/50XC9BBuBt"},{"id":241,"name":"#thoitrang #phoido #macdep #outfit #xuhuong","drive":"https://drive.google.com/file/d/1Z8n4Ktn4GAsfFwNj9zoQ4gtMxsdrp6XV/view?usp=drive_link","shopee":"https://s.shopee.vn/4qDlwsCXWs"},{"id":242,"name":"#thoitrang #phoido #macdep #outfit #xuhuong","drive":"https://drive.google.com/file/d/1SnGPXed54bnn8i5mQd2H2UiNj-U_0YxY/view?usp=drive_link","shopee":"https://s.shopee.vn/4fuLkZDArr"},{"id":243,"name":"#thoitrang #phoido #macdep #outfit #xuhuong","drive":"https://drive.google.com/file/d/1mP9oN6gBdiKNCwaTMqukdjNKn6pbbMRr/view?usp=drive_link","shopee":"https://s.shopee.vn/4VavYGDoCq"},{"id":244,"name":"#thoitrang #phoido #macdep #outfit #xuhuong","drive":"https://drive.google.com/file/d/12Huajk5uEUF82a-aV7UTSiYqeUF7gbOl/view?usp=drive_link","shopee":"https://s.shopee.vn/4LHVLxERXp"},{"id":245,"name":"#thoitrang #phoido #macdep #outfit #xuhuong","drive":"https://drive.google.com/file/d/17XVSXSaQ2V-FtNO8Qx9V5W-uC859NA80/view?usp=drive_link","shopee":"https://s.shopee.vn/4Ay59eF4so"},{"id":246,"name":"#thoitrang #phoido #macdep #outfit #xuhuong","drive":"https://drive.google.com/file/d/1mBdS4mqEaaum56_L0xn2MsOxVzZ9eChJ/view?usp=drive_link","shopee":"https://s.shopee.vn/40eexLFiDn"},{"id":247,"name":"#thoitrang #phoido #macdep #outfit #xuhuong","drive":"https://drive.google.com/file/d/1Rpcm2gJubmoRU9YxcQBTfZtG8rp4B82L/view?usp=drive_link","shopee":"https://s.shopee.vn/60PjL186AC"},{"id":248,"name":"#thoitrang #phoido #macdep #outfit #xuhuong","drive":"https://drive.google.com/file/d/1--4cK9-YEp_e2fgKJuAL73mhLkGFaCvT/view?usp=drive_link","shopee":"https://s.shopee.vn/6Aj9XK7SpF"},{"id":249,"name":"#thoitrang #phoido #macdep #outfit #xuhuong","drive":"https://drive.google.com/file/d/1ODksdjnMASELcYVc-axKOVI6-y9bUep-/view?usp=drive_link","shopee":"https://s.shopee.vn/6L2Zjd6pUI"},{"id":250,"name":"#thoitrang #phoido #macdep #outfit #xuhuong","drive":"https://drive.google.com/file/d/1GWvpzFfqacmIME8eytqndamqMLIzDHkU/view?usp=drive_link","shopee":"https://s.shopee.vn/6VLzvw6C9L"},{"id":251,"name":"#thoitrang #phoido #macdep #outfit #xuhuong","drive":"https://drive.google.com/file/d/14IldQh297Uli04kA7HLUc8ZppyFn5Hlm/view?usp=drive_link","shopee":"https://s.shopee.vn/5LA2XnAdW8"},{"id":252,"name":"#thoitrang #phoido #macdep #outfit #xuhuong","drive":"https://drive.google.com/file/d/1SVH4d7S6cj1f-paLk3e23_8PTIQC5ovf/view?usp=drive_link","shopee":"https://s.shopee.vn/5VTSk6A0BB"},{"id":253,"name":"#thoitrang #phoido #macdep #outfit #xuhuong","drive":"https://drive.google.com/file/d/1cpBe97orAXP-ZA5l21UF6jKKGB7GDyBr/view?usp=drive_link","shopee":"https://s.shopee.vn/5fmswP9MqE"},{"id":254,"name":"#thoitrang #phoido #macdep #outfit #xuhuong","drive":"https://drive.google.com/file/d/1e92hH9aT1hQpnTNSs3RXTLtXIeyotny3/view?usp=drive_link","shopee":"https://s.shopee.vn/5q6J8i8jVH"},{"id":255,"name":"#thoitrang #phoido #macdep #outfit #xuhuong","drive":"https://drive.google.com/file/d/1HHBLODZKyjqglaW4OTmP-zGqCQpDZNhY/view?usp=drive_link","shopee":"https://s.shopee.vn/7Kv6vT31Sa"},{"id":256,"name":"#thoitrang #phoido #macdep #outfit #xuhuong","drive":"https://drive.google.com/file/d/1ZKlRpo4xqYyY_MrYlMI9A6Cxv4BknGKx/view?usp=drive_link","shopee":"https://s.shopee.vn/7VEX7m2O7d"},{"id":257,"name":"#thoitrang #phoido #macdep #outfit #xuhuong","drive":"https://drive.google.com/file/d/1JTVGDKzghuN8HGVsAR_QQ6OPtd35jho-/view?usp=drive_link","shopee":"https://s.shopee.vn/7fXxK51kmg"},{"id":258,"name":"#thoitrang #phoido #macdep #outfit #xuhuong","drive":"https://drive.google.com/file/d/1xrHhVYdeff2E_TbEKGh07-2UnS_i6aJR/view?usp=drive_link","shopee":"https://s.shopee.vn/7prNWO17Rj"},{"id":259,"name":"#thoitrang #phoido #macdep #outfit #xuhuong","drive":"https://drive.google.com/file/d/1BKkBnBoSQgblRgFQIh5uYpTi2o3ci9io/view?usp=drive_link","shopee":"https://s.shopee.vn/6ffQ8F5YoW"},{"id":260,"name":"#thoitrang #phoido #macdep #outfit #xuhuong","drive":"https://drive.google.com/file/d/1IrqbrAcxoXHrfpKxDoZpm-tal3i_PDsH/view?usp=drive_link","shopee":"https://s.shopee.vn/6pyqKY4vTZ"},{"id":261,"name":"#thoitrang #phoido #macdep #outfit #xuhuong","drive":"https://drive.google.com/file/d/1aNDZtrEj637wV-hX4t0icVm1zeYFv8UF/view?usp=drive_link","shopee":"https://s.shopee.vn/70IGWr4I8c"},{"id":262,"name":"#thoitrang #phoido #macdep #outfit #xuhuong","drive":"https://drive.google.com/file/d/1Ed-qEfM_jhghzIiPJA-BK2dC9_kcVOQI/view?usp=drive_link","shopee":"https://s.shopee.vn/7AbgjA3enf"},{"id":263,"name":"#thoitrang #phoido #macdep #outfit #xuhuong","drive":"https://drive.google.com/file/d/1OmzEjAcUoOWs-0DR8T2gOHgxKBTt4tfW/view?usp=drive_link","shopee":"https://s.shopee.vn/8fQUVuxwky"},{"id":264,"name":"#thoitrang #phoido #macdep #outfit #xuhuong","drive":"https://drive.google.com/file/d/1vORUT70kQm1VZw3JGmFOV-yWRkbv7mfa/view?usp=drive_link","shopee":"https://s.shopee.vn/8pjuiDxJQ1"},{"id":265,"name":"#thoitrang #phoido #macdep #outfit #xuhuong","drive":"https://drive.google.com/file/d/1NGORdqsjfyH8jn-aT2vKA7tXSFKvcyam/view?usp=drive_link","shopee":"https://s.shopee.vn/903KuWwg54"},{"id":266,"name":"#thoitrang #phoido #macdep #outfit #xuhuong","drive":"https://drive.google.com/file/d/1FUQKIoOKYoL4vyq3Hw7WZs90nhRgi-OP/view?usp=drive_link","shopee":"https://s.shopee.vn/9AMl6pw2k7"},{"id":267,"name":"#thoitrang #phoido #macdep #outfit #xuhuong","drive":"https://drive.google.com/file/d/19R--nfBkljQYmqp1doXU8UkZCIxkqA-N/view?usp=drive_link","shopee":"https://s.shopee.vn/80Anih0U6u"},{"id":268,"name":"#thoitrang #phoido #macdep #outfit #xuhuong","drive":"https://drive.google.com/file/d/1GyYRh18FxHVyBV7c-MOrtJyxhpfREIqV/view?usp=drive_link","shopee":"https://s.shopee.vn/8AUDuzzqlx"},{"id":269,"name":"#thoitrang #phoido #macdep #outfit #xuhuong","drive":"https://drive.google.com/file/d/1HZI2DyfOKv5_jMcWSmWvcpSLM499cIZS/view?usp=drive_link","shopee":"https://s.shopee.vn/8Kne7IzDR0"},{"id":270,"name":"#thoitrang #phoido #macdep #outfit #xuhuong","drive":"https://drive.google.com/file/d/1Fd9AgCDwIMeR8hlO9xYHj3WRM1kub2Iy/view?usp=drive_link","shopee":"https://s.shopee.vn/2qShZCQTgQ"},{"id":271,"name":"#thoitrang #phoido #macdep #outfit #xuhuong","drive":"https://drive.google.com/file/d/1CzH44sOp79-EnBIiZJI2huVp1XLgdlqR/view?usp=drive_link","shopee":"https://s.shopee.vn/2g9HMtR71P"},{"id":272,"name":"#thoitrang #phoido #macdep #outfit #xuhuong","drive":"https://drive.google.com/file/d/1daEQKuxKoyqyrXawKYlZcMipUFq8zfFg/view?usp=drive_link","shopee":"https://s.shopee.vn/3qLEl2Mfee"},{"id":273,"name":"#thoitrang #phoido #macdep #outfit #xuhuong","drive":"https://drive.google.com/file/d/1daNBn_vrejyAG1grgos9z9tI3NShp-Zh/view?usp=drive_link","shopee":"https://s.shopee.vn/3g1oYjNIzd"},{"id":274,"name":"#thoitrang #phoido #macdep #outfit #xuhuong","drive":"https://drive.google.com/file/d/1Ara46dTO_h66Ll8R72v7Z9iQDK6AQJ_9/view?usp=drive_link","shopee":"https://s.shopee.vn/3g1oYjNIzd"},{"id":275,"name":"#thoitrang #phoido #macdep #outfit #xuhuong","drive":"https://drive.google.com/file/d/1NbWv5qdh_XiViTuhsYgGV1NRGxWer6Og/view?usp=drive_link","shopee":"https://s.shopee.vn/3ViOMQNwKc"},{"id":276,"name":"#thoitrang #phoido #macdep #outfit #xuhuong","drive":"https://drive.google.com/file/d/1SjQ1URI3D6LCtjyvIYsvtfI8ZJmjhec9/view?usp=drive_link","shopee":"https://s.shopee.vn/3ViOMQNwKc"},{"id":277,"name":"#thoitrang #phoido #macdep #outfit #xuhuong","drive":"https://drive.google.com/file/d/12NYYUSNltfW01N9BGU2Wwz2g3YMH38ww/view?usp=drive_link","shopee":"https://s.shopee.vn/3ViOMQNwKc"},{"id":278,"name":"#thoitrang #phoido #macdep #outfit #xuhuong","drive":"https://drive.google.com/file/d/1boGpejPXNLqNxAH1aNuMGJeZ0repOD-A/view?usp=drive_link","shopee":"https://s.shopee.vn/3LOyA7OZfb"},{"id":279,"name":"#thoitrang #phoido #macdep #outfit #xuhuong","drive":"https://drive.google.com/file/d/1se-5NwUT8O1g-06DaMG6FAlc3VHXopJ1/view?usp=drive_link","shopee":"https://s.shopee.vn/3LOyA7OZfb"},{"id":280,"name":"#thoitrang #phoido #macdep #outfit #xuhuong","drive":"https://drive.google.com/file/d/141e5W-3fbRjIqavnlCpG3_-iLZYtyoCc/view?usp=drive_link","shopee":"https://s.shopee.vn/3LOyA7OZfb"},{"id":281,"name":"#thoitrang #phoido #macdep #outfit #xuhuong","drive":"https://drive.google.com/file/d/1gW_IEperC6FGkH9theqtuNro8ZBhFsCq/view?usp=drive_link","shopee":"https://s.shopee.vn/1qaANMUHiK"},{"id":282,"name":"#thoitrang #phoido #macdep #outfit #xuhuong","drive":"https://drive.google.com/file/d/1uloQ33v1uOFB0f-Vk-2hip2vwWR3xDuP/view?usp=drive_link","shopee":"https://s.shopee.vn/1qaANMUHiK"},{"id":283,"name":"#thoitrang #phoido #macdep #outfit #xuhuong","drive":"https://drive.google.com/file/d/1MtvjwHCTXzZSv0FPa3QiCmjshl1jm2h4/view?usp=drive_link","shopee":"https://s.shopee.vn/1qaANMUHiK"},{"id":284,"name":"#thoitrang #phoido #macdep #outfit #xuhuong","drive":"https://drive.google.com/file/d/1YRbepYnh8PJM6NlXDQI8lh5DS66NIlNJ/view?usp=drive_link","shopee":"https://s.shopee.vn/1gGkB3Uv3J"},{"id":285,"name":"#thoitrang #phoido #macdep #outfit #xuhuong","drive":"https://drive.google.com/file/d/1w1ovmu2XFp62R5paW0I4yEsT9MCFv2iN/view?usp=drive_link","shopee":"https://s.shopee.vn/1gGkB3Uv3J"},{"id":286,"name":"#thoitrang #phoido #macdep #outfit #xuhuong","drive":"https://drive.google.com/file/d/1ClLdjfSPnuNpaxwv8mrJ1L7khKgBTtb1/view?usp=drive_link","shopee":"https://s.shopee.vn/1gGkB3Uv3J"},{"id":287,"name":"#thoitrang #phoido #macdep #outfit #xuhuong","drive":"https://drive.google.com/file/d/1W2hheDdKwOC-ex3dWbzfKeSGGof7wurX/view?usp=drive_link","shopee":"https://s.shopee.vn/1gGkB3Uv3J"},{"id":288,"name":"#thoitrang #phoido #macdep #outfit #xuhuong","drive":"https://drive.google.com/file/d/1WVKG84fGgJSRna4167LkHa5hTTl6YpB_/view?usp=drive_link","shopee":"https://s.shopee.vn/1gGkB3Uv3J"},{"id":289,"name":"#thoitrang #phoido #macdep #outfit #xuhuong","drive":"https://drive.google.com/file/d/1RCciik3cb6zzwGEp_BJAjWvtRSFq_bG2/view?usp=drive_link","shopee":"https://s.shopee.vn/1gGkB3Uv3J"},{"id":290,"name":"#thoitrang #phoido #macdep #outfit #xuhuong","drive":"https://drive.google.com/file/d/15QAum_S-u7cZmEwFkbItBucvucB5Wfiw/view?usp=drive_link","shopee":"https://s.shopee.vn/1gGkB3Uv3J"},{"id":291,"name":"#thoitrang #phoido #macdep #outfit #xuhuong","drive":"https://drive.google.com/file/d/1AujANAFggTb2croLmY107-48bt6Kb0LN/view?usp=drive_link","shopee":"https://s.shopee.vn/1gGkB3Uv3J"},{"id":292,"name":"#thoitrang #phoido #macdep #outfit #xuhuong","drive":"https://drive.google.com/file/d/1D-DMEG5lcR4DT2AnwRtfnJsZjIIjJppP/view?usp=drive_link","shopee":"https://s.shopee.vn/1gGkB3Uv3J"},{"id":293,"name":"#thoitrang #phoido #macdep #outfit #xuhuong","drive":"https://drive.google.com/file/d/1CZGd5Qa1t9V5SioZNGzixNL3Wr25KGzL/view?usp=drive_link","shopee":"https://s.shopee.vn/1VxJykVYOI"},{"id":294,"name":"#thoitrang #phoido #macdep #outfit #xuhuong","drive":"https://drive.google.com/file/d/1nCcxiTXw5CvFoF9PxnKq7V43u3W1fazJ/view?usp=drive_link","shopee":"https://s.shopee.vn/1VxJykVYOI"},{"id":295,"name":"#thoitrang #phoido #macdep #outfit #xuhuong","drive":"https://drive.google.com/file/d/1B10ZLyDRQhVcYXsoUjbyvDp-oq61j6hn/view?usp=drive_link","shopee":"https://s.shopee.vn/1VxJykVYOI"},{"id":296,"name":"#thoitrang #phoido #macdep #outfit #xuhuong","drive":"https://drive.google.com/file/d/1RfGhgn81S8HL8p9TmW3fw8K8eeEzFtB6/view?usp=drive_link","shopee":"https://s.shopee.vn/1LdtmRWBjH"},{"id":297,"name":"#thoitrang #phoido #macdep #outfit #xuhuong","drive":"https://drive.google.com/file/d/1e9Gr-plj0ZPzRlXYF6TiKDbnPE8LMts2/view?usp=drive_link","shopee":"https://s.shopee.vn/1LdtmRWBjH"},{"id":298,"name":"#thoitrang #phoido #macdep #outfit #xuhuong","drive":"https://drive.google.com/file/d/1MYk_9pUu_GIU_ggS3GRmXD5rB6haDGee/view?usp=drive_link","shopee":"https://s.shopee.vn/2VprAaRkMW"},{"id":299,"name":"#thoitrang #phoido #macdep #outfit #xuhuong","drive":"https://drive.google.com/file/d/1khuqckhIuPxNLY9-ypsx_M7nLHrOKy5K/view?usp=drive_link","shopee":"https://s.shopee.vn/2LWQyHSNhV"},{"id":300,"name":"#thoitrang #phoido #macdep #outfit #xuhuong","drive":"https://drive.google.com/file/d/1EajotgHwYwW1jlK051ZPBWg8BYIXvvsl/view?usp=drive_link","shopee":"https://s.shopee.vn/2LWQyHSNhV"},{"id":301,"name":"#thoitrang #phoido #macdep #outfit #xuhuong","drive":"https://drive.google.com/file/d/1wp6kpixx3XyLEagP48MDGHC2d3YtHtDE/view?usp=drive_link","shopee":"https://s.shopee.vn/2LWQyHSNhV"},{"id":302,"name":"#thoitrang #phoido #macdep #outfit #xuhuong","drive":"https://drive.google.com/file/d/19g2gTiuZdpnvDfCqUIHSqElNLIZr2tm4/view?usp=drive_link","shopee":"https://s.shopee.vn/2LWQyHSNhV"},{"id":303,"name":"#thoitrang #phoido #macdep #outfit #xuhuong","drive":"https://drive.google.com/file/d/1e8x1jxj3E9y5UeKhbNNI3FQqMBZwlvlh/view?usp=drive_link","shopee":"https://s.shopee.vn/2LWQyHSNhV"},{"id":304,"name":"#thoitrang #phoido #macdep #outfit #xuhuong","drive":"https://drive.google.com/file/d/1Ha9-yLAYY-3e1NYIx4FGmE0BYBuZPZSO/view?usp=drive_link","shopee":"https://s.shopee.vn/2BD0lyT12U"},{"id":305,"name":"#thoitrang #phoido #macdep #outfit #xuhuong","drive":"https://drive.google.com/file/d/1I1uspC0EGO9n_gJKm2nrffe2--LUjnqI/view?usp=drive_link","shopee":"https://s.shopee.vn/20taZfTeNT"},{"id":306,"name":"#thoitrang #phoido #macdep #outfit #xuhuong","drive":"https://drive.google.com/file/d/1FFlJXTQtc5IcShniaSrLZVllkT3oVbDr/view?usp=drive_link","shopee":"https://s.shopee.vn/W4mmuZMQC"},{"id":307,"name":"#thoitrang #phoido #macdep #outfit #xuhuong","drive":"https://drive.google.com/file/d/1yfkgxJIoOB8ZVCynrjYGbnh-o_XkFXl_/view?usp=drive_link","shopee":"https://s.shopee.vn/LlMabZzlB"},{"id":308,"name":"#thoitrang #phoido #macdep #outfit #xuhuong","drive":"https://drive.google.com/file/d/1yr3sQuPHur8EiqGGKe_OFZxNY_fgy6nx/view?usp=drive_link","shopee":"https://s.shopee.vn/BRwOIad6A"},{"id":309,"name":"#thoitrang #phoido #macdep #outfit #xuhuong","drive":"https://drive.google.com/file/d/1Yy1_psTFmwD0CYrXe5W6Rmx2wuIkM_2J/view?usp=drive_link","shopee":"https://s.shopee.vn/18WBzbGR9"},{"id":310,"name":"#thoitrang #phoido #macdep #outfit #xuhuong","drive":"https://drive.google.com/file/d/10xSKRWu-_hKqmd3SzI8eC9rlsP7uYT8a/view?usp=drive_link","shopee":"https://s.shopee.vn/18WBzbGR9"},{"id":311,"name":"#thoitrang #phoido #macdep #outfit #xuhuong","drive":"https://drive.google.com/file/d/1g-7GJGdjenL7JBblBVsDDVNrrtuLg_ci/view?usp=drive_link","shopee":"https://s.shopee.vn/1BKTa8Wp4O"},{"id":312,"name":"#thoitrang #phoido #macdep #outfit #xuhuong","drive":"https://drive.google.com/file/d/1JeFUQpP703UfUufgfE4rBbg1CAw-TmHG/view?usp=drive_link","shopee":"https://s.shopee.vn/1113NpXSPN"},{"id":313,"name":"#thoitrang #phoido #macdep #outfit #xuhuong","drive":"https://drive.google.com/file/d/1MUDXiV01-PtZpXziU883qXEV-omJ2SoJ/view?usp=drive_link","shopee":"https://s.shopee.vn/qhdBWY5kM"},{"id":314,"name":"#thoitrang #phoido #macdep #outfit #xuhuong","drive":"https://drive.google.com/file/d/1TMJlLIMzT0eEQp7IrVnmWGe1hraapbB1/view?usp=drive_link","shopee":"https://s.shopee.vn/gOCzDYj5L"},{"id":315,"name":"#thoitrang #phoido #macdep #outfit #xuhuong","drive":"https://drive.google.com/file/d/1ZDPzDhmAfHn4FjwkOdHPSl0F7cEKqQgO/view?usp=drive_link","shopee":"https://s.shopee.vn/9pcRu3zpU8"},{"id":316,"name":"#thoitrang #phoido #macdep #outfit #xuhuong","drive":"https://drive.google.com/file/d/1wzrLCetUlwXP6JBuZrws4X8bYiBCjRtZ/view?usp=drive_link","shopee":"https://s.shopee.vn/9fJ1hl0Sp7"},{"id":317,"name":"#thoitrang #phoido #macdep #outfit #xuhuong","drive":"https://drive.google.com/file/d/1kOi1Kcy7nlh3LZloEnKGIGsfMC-pGaQh/view?usp=drive_link","shopee":"https://s.shopee.vn/9UzbVS16A6"},{"id":318,"name":"#thoitrang #phoido #macdep #outfit #xuhuong","drive":"https://drive.google.com/file/d/1dVWOz74EHeKwkGe2OIz3pU0cFEwOS5cH/view?usp=drive_link","shopee":"https://s.shopee.vn/9UzbVS16A6"},{"id":319,"name":"#thoitrang #phoido #macdep #outfit #xuhuong","drive":"https://drive.google.com/file/d/1EZKq9x9irs6DbFlMAy_N7ykktjbATc_D/view?usp=drive_link","shopee":"https://s.shopee.vn/9KgBJ91jV5"},{"id":320,"name":"#thoitrang #phoido #macdep #outfit #xuhuong","drive":"https://drive.google.com/file/d/1CvGdw3oyvmzb8jSdKKH2g28rVw6XObKg/view?usp=drive_link","shopee":"https://s.shopee.vn/AUs8hHxI8K"},{"id":321,"name":"#thoitrang #phoido #macdep #outfit #xuhuong","drive":"https://drive.google.com/file/d/1XQug0V2St73cr3HFTBfJI2-eqAyQZJnt/view?usp=drive_link","shopee":"https://s.shopee.vn/AKYiUyxvTJ"},{"id":322,"name":"#thoitrang #phoido #macdep #outfit #xuhuong","drive":"https://drive.google.com/file/d/1TOvxTtGkRF3EH4w73G_E824F7GcB5rdT/view?usp=drive_link","shopee":"https://s.shopee.vn/AAFIIfyYoI"},{"id":323,"name":"#thoitrang #phoido #macdep #outfit #xuhuong","drive":"https://drive.google.com/file/d/1vpkjN9X0Wl8UJUfFsrlzLSkhH6xmM002/view?usp=drive_link","shopee":"https://s.shopee.vn/9zvs6MzC9H"},{"id":324,"name":"#thoitrang #phoido #macdep #outfit #xuhuong","drive":"https://drive.google.com/file/d/17Uin2xoHUpou66v7gyt-gXmdwH6hD433/view?usp=drive_link","shopee":"https://s.shopee.vn/8V74Jc4uC0"},{"id":325,"name":"#thoitrang #phoido #macdep #outfit #xuhuong","drive":"https://drive.google.com/file/d/1ynW9ybMNF9mUUvm7G47EdArs0-Mg-XFI/view?usp=drive_link","shopee":"https://s.shopee.vn/8Kne7J5XWz"},{"id":326,"name":"#thoitrang #phoido #macdep #outfit #xuhuong","drive":"https://drive.google.com/file/d/1_6_qrj1JwiXVqnSUpbdOOYxMnbOoqMY7/view?usp=drive_link","shopee":"https://s.shopee.vn/8AUDv06Ary"},{"id":327,"name":"#thoitrang #phoido #macdep #outfit #xuhuong","drive":"https://drive.google.com/file/d/142I8Yu43HZJOESPoehdDoYvnijHE-D9x/view?usp=drive_link","shopee":"https://s.shopee.vn/80Anih6oCx"},{"id":328,"name":"#thoitrang #phoido #macdep #outfit #xuhuong","drive":"https://drive.google.com/file/d/1fmI8LGxhSGU4LqK4GJvNtD3zTMxAbEF8/view?usp=drive_link","shopee":"https://s.shopee.vn/9AMl6q2MqC"},{"id":329,"name":"#thoitrang #phoido #macdep #outfit #xuhuong","drive":"https://drive.google.com/file/d/1X7pxhyDzUZEcJv6r81tf7EBnKj9742dZ/view?usp=drive_link","shopee":"https://s.shopee.vn/903KuX30BB"},{"id":330,"name":"#thoitrang #phoido #macdep #outfit #xuhuong","drive":"https://drive.google.com/file/d/1XP3BKd1eoGz5luz_LDi5BxsyVA6vVYzf/view?usp=drive_link","shopee":"https://s.shopee.vn/8pjuiE3dWA"},{"id":331,"name":"#thoitrang #phoido #macdep #outfit #xuhuong","drive":"https://drive.google.com/file/d/1pexA59dqC8dhQ4gbsMNwadmTITJJdSuC/view?usp=drive_link","shopee":"https://s.shopee.vn/8fQUVv4Gr9"},{"id":332,"name":"#thoitrang #phoido #macdep #outfit #xuhuong","drive":"https://drive.google.com/file/d/1gNdeSNrSJ84UQVCKBrmeKs2G81CV4G_i/view?usp=drive_link","shopee":"https://s.shopee.vn/7AbgjA9yts"},{"id":333,"name":"#thoitrang #phoido #macdep #outfit #xuhuong","drive":"https://drive.google.com/file/d/1dE_9QyGdpRwFoAQwAeY2mQCOt7GqfvY-/view?usp=drive_link","shopee":"https://s.shopee.vn/70IGWrAcEr"},{"id":334,"name":"#thoitrang #phoido #macdep #outfit #xuhuong","drive":"https://drive.google.com/file/d/10z3F0KSxD4yA2ZUUN6ItjFM6XsHSvEAV/view?usp=drive_link","shopee":"https://s.shopee.vn/6pyqKYBFZq"},{"id":335,"name":"#thoitrang #phoido #macdep #outfit #xuhuong","drive":"https://drive.google.com/file/d/1VVB0JwNuhcyc5vA6yhHIyqDPwg__uZya/view?usp=drive_link","shopee":"https://s.shopee.vn/6ffQ8FBsup"},{"id":336,"name":"#thoitrang #phoido #macdep #outfit #xuhuong","drive":"https://drive.google.com/file/d/1PIziPIj4qTI40BdBgD1PFAgoz8x2lsbE/view?usp=drive_link","shopee":"https://s.shopee.vn/7prNWO7RY4"},{"id":337,"name":"#thoitrang #phoido #macdep #outfit #xuhuong","drive":"https://drive.google.com/file/d/1Jvn0fsD_fsNONfS3_55CvKDdjQ8v-uiI/view?usp=drive_link","shopee":"https://s.shopee.vn/7prNWO7RY4"},{"id":338,"name":"#thoitrang #phoido #macdep #outfit #xuhuong","drive":"https://drive.google.com/file/d/1b3bHS3LtX50ynWePCmO4-TfiRsmMRGUV/view?usp=drive_link","shopee":"https://s.shopee.vn/7fXxK584t3"},{"id":339,"name":"#thoitrang #phoido #macdep #outfit #xuhuong","drive":"https://drive.google.com/file/d/1XVsW2niLEpoKuYvgXdu0fuk3rQuOF8si/view?usp=drive_link","shopee":"https://s.shopee.vn/7VEX7m8iE2"},{"id":340,"name":"#thoitrang #phoido #macdep #outfit #xuhuong","drive":"https://drive.google.com/file/d/1dGsvCWu5Q18XX0KDcBInI2P8TVHUZ9IA/view?usp=drive_link","shopee":"https://s.shopee.vn/7Kv6vT9LZ1"},{"id":341,"name":"#thoitrang #phoido #macdep #outfit #xuhuong","drive":"https://drive.google.com/file/d/1UPYOje2KFH6yl6eDakm7BZ2BXd05Rynf/view?usp=drive_link","shopee":"https://s.shopee.vn/5q6J8iF3bk"},{"id":342,"name":"#thoitrang #phoido #macdep #outfit #xuhuong","drive":"https://drive.google.com/file/d/1pzeDI3iXFigaX-SMeCsFKFXYNeKQGnke/view?usp=drive_link","shopee":"https://s.shopee.vn/5fmswPFgwj"},{"id":343,"name":"#thoitrang #phoido #macdep #outfit #xuhuong","drive":"https://drive.google.com/file/d/1_2IC4jLaOcAq5LaZehVlPdnocrHpphXp/view?usp=drive_link","shopee":"https://s.shopee.vn/5fmswPFgwj"},{"id":344,"name":"#thoitrang #phoido #macdep #outfit #xuhuong","drive":"https://drive.google.com/file/d/1Q_9ACqfz8_0W-EJ5uEWQYcYsJhvncx9s/view?usp=drive_link","shopee":"https://s.shopee.vn/5fmswPFgwj"},{"id":345,"name":"#thoitrang #phoido #macdep #outfit #xuhuong","drive":"https://drive.google.com/file/d/1vDFvyy8VIG4K31h7EQ5JwRHiLiA5BY3Y/view?usp=drive_link","shopee":"https://s.shopee.vn/5VTSk6GKHi"},{"id":346,"name":"#thoitrang #phoido #macdep #outfit #xuhuong","drive":"https://drive.google.com/file/d/1Z6KWWbAixh8n-khsBLR3sXGBBddwqR5B/view?usp=drive_link","shopee":"https://s.shopee.vn/5VTSk6GKHi"},{"id":347,"name":"#thoitrang #phoido #macdep #outfit #xuhuong","drive":"https://drive.google.com/file/d/1200MocpKgPsXDgIcu4ZCVuLjXkN1z8YH/view?usp=drive_link","shopee":"https://s.shopee.vn/5VTSk6GKHi"},{"id":348,"name":"#thoitrang #phoido #macdep #outfit #xuhuong","drive":"https://drive.google.com/file/d/1tjFtdR-KPzL3BikGP5Wg6FQWyGrLUrg6/view?usp=drive_link","shopee":"https://s.shopee.vn/5VTSk6GKHi"}];
+let posted = JSON.parse(localStorage.getItem('posted')||'{}');
+let history = JSON.parse(localStorage.getItem('history')||'[]');
+let current = null;
+
+/* ================= CAPTION GENERATOR ================= */
+const captionTemplates = [
+  "Săn sale chính hãng {name} giá tốt",
+  "Deal hời cực sốc {name} chính hãng",
+  "Giá rẻ bất ngờ cho {name} chính hãng",
+  "Giảm sâu số lượng có hạn {name}",
+  "Đừng bỏ lỡ {name} giá cực hời",
+  "Siêu ưu đãi {name} chính hãng hôm nay",
+  "Mua ngay {name} với giá siêu rẻ",
+  "Sản phẩm hot {name} giảm mạnh",
+  "Giá sốc hôm nay cho {name}",
+  "Mua liền tay {name} giá ưu đãi",
+  "Flash sale cực khủng cho {name} chính hãng",
+"Nhanh tay chốt đơn {name} siêu ưu đãi",
+"Mua {name} hôm nay – nhận giá hời liền tay",
+"Cơ hội vàng săn {name} chính hãng giá rẻ",
+"Chớp ngay deal ngon cho {name}",
+"Giảm sốc cực sâu {name} chính hãng hôm nay",
+"Hàng hot {name} đang giảm giá cực mạnh",
+"Đặt nhanh kẻo lỡ {name} giá tốt nhất",
+"Săn ngay {name} chính hãng – deal cực hời",
+"Giá hủy diệt cho {name} chỉ hôm nay",
+"Cực phẩm {name} chính hãng giảm đến 50%",
+"Đại tiệc sale – {name} giá rẻ không tưởng",
+"Sắm liền {name} – ưu đãi đang chờ",
+"Đặc biệt hôm nay: {name} chính hãng siêu sale",
+"Siêu phẩm {name} giá tốt nhất thị trường",
+"Chỉ hôm nay: săn {name} giá sốc không giới hạn",
+"Giảm giá cực đỉnh – {name} chính hãng chờ bạn",
+"Deal ngon bất ngờ cho {name} siêu hot",
+"Cơ hội hiếm có – {name} giá giảm cực sâu",
+"Săn ngay {name} chính hãng – giá mềm bất ngờ",
+"Bắt trend liền tay với {name} chính hãng",
+"Giá ưu đãi đặc biệt cho tín đồ săn sale {name}",
+"Giảm sâu chưa từng có – {name} chờ bạn rinh",
+"Deal ngon khó cưỡng cho {name} chính hãng",
+"Thời điểm vàng để mua {name} giá rẻ",
+"Săn ngay {name} chính hãng – càng mua càng lời",
+"Mở bán cực hot – {name} giảm giá khủng",
+"Không thể tin nổi – {name} giá thấp kỷ lục",
+"Giảm giá cực đại – cơ hội sở hữu {name}",
+"Nhanh tay đặt {name} – ưu đãi giới hạn",
+"Mua {name} hôm nay, nhận quà liền tay",
+"Ưu đãi bùng nổ cho {name} chính hãng",
+"Săn deal nửa giá cho {name} – chỉ hôm nay",
+"Giảm mạnh mừng sale – {name} giá quá hời",
+"Hàng hot {name} – giá chỉ bằng nửa thị trường",
+"Cơ hội cuối cùng sở hữu {name} giá siêu hời",
+"Siêu sale chính hãng {name} – săn ngay kẻo lỡ",
+"Giá tụt sàn cho {name} chính hãng cực chất",
+"Giảm ngay hôm nay – {name} chính hãng giá mềm",
+"Mua {name} bây giờ – nhận ưu đãi khủng liền tay",
+"Chỉ hôm nay: {name} giảm giá cực hấp dẫn",
+"Đừng chần chừ – {name} đang sale cực khủng",
+"Ưu đãi khủng nhất tháng cho {name} chính hãng",
+"Giá giảm chạm đáy – {name} hot nhất hôm nay",
+"Săn deal {name} nhanh tay kẻo hết hàng",
+"Giảm giá khủng – cơ hội sở hữu {name} chính hãng",
+"Hàng xịn {name} giá rẻ bất ngờ, mua ngay!",
+"Chớp cơ hội – {name} chính hãng đang đại hạ giá",
+"Mua liền tay {name}, ưu đãi khủng chờ bạn",
+"Giảm giá chưa từng thấy cho {name}",
+"Deal cực chất – {name} giá siêu ưu đãi",
+"Cực phẩm {name} – giá chỉ bằng 1/2 hôm nay",
+"Nhanh tay rước {name} – giá giảm cực mạnh",
+"Hạ giá toàn sàn – {name} chính hãng giảm sâu",
+"Không thể bỏ qua: {name} đang sale cháy hàng",
+"Giảm giá cực sốc, săn ngay {name} chính hãng",
+"Hàng hot {name} chính hãng, mua sớm lời to",
+"Đặt ngay {name} – deal ngon đang đợi",
+"Cực kỳ hấp dẫn – {name} giá thấp chưa từng",
+"Siêu khuyến mãi {name}, giá chỉ hôm nay thôi!",
+"Giá cực mềm cho {name} – săn ngay kẻo lỡ!",
+"Mua {name} hôm nay, tiết kiệm liền tay",
+"Hàng chính hãng {name} – deal ngon đang đợi",
+"Siêu deal nổ tung – {name} giảm giá ngập tràn",
+"Không mua hôm nay là tiếc – {name} giá rẻ bất ngờ",
+"Cơn mưa ưu đãi đổ bộ – {name} chính hãng giảm mạnh",
+"Deal cực hot – {name} chính hãng giá cực rẻ",
+"Thời gian có hạn – nhanh tay đặt {name}",
+"Săn sale sập sàn với {name} chính hãng",
+"Độc quyền hôm nay – {name} giảm giá siêu sâu",
+"Hàng hot giảm giá – {name} chính hãng giá hời",
+"Giá giảm cực mạnh – mua {name} càng sớm càng lời",
+"Rinh liền tay {name} chính hãng – siêu ưu đãi đang chờ",
+"Cơ hội có một không hai – {name} giảm khủng",
+"Giảm giá cực hot cho fan của {name}",
+"Mở sale toàn sàn – {name} chính hãng giá cực thấp",
+"Giá rẻ bất ngờ, {name} chính hãng chờ bạn săn",
+"Đặt nhanh – {name} chính hãng đang giảm cực sốc",
+"Siêu ưu đãi chỉ 24h – {name} giá hời khó tin",
+"Hàng hot nhất tuần – {name} chính hãng giảm sâu bất ngờ",
+"Săn giá hời cho {name} – cơ hội chỉ có hôm nay",
+"Chốt đơn nhanh tay, {name} đang giảm cực khủng",
+"Giá rẻ đến khó tin – {name} chính hãng đang hot",
+"Ưu đãi cực lớn – {name} chính hãng chờ bạn rước",
+"Deal khủng bất ngờ – {name} sale toàn sàn",
+"Hàng xịn {name} – mua ngay kẻo lỡ cơ hội",
+"Giảm sâu chạm đáy – {name} giá quá hời",
+"Đặt {name} ngay hôm nay, hưởng ưu đãi sốc",
+"Sản phẩm {name} đang giảm giá cực kỳ hấp dẫn",
+"Siêu sale chính hãng – {name} giá rẻ hết nấc",
+"Nhanh tay kẻo hết – {name} đang cháy hàng",
+"Giảm khủng chưa từng có – {name} hot trend 2025",
+"Deal cực hời – {name} chính hãng giá siêu tốt",
+"Giảm giá ngập tràn – {name} chính hãng đồng loạt sale",
+"Giá hời bất ngờ cho fan trung thành của {name}",
+"Mua {name} hôm nay – tiết kiệm cực lớn",
+"Ưu đãi có hạn – {name} giá tốt nhất trong năm",
+"Cực deal đang chờ – {name} giảm giá siêu sâu",
+"Cập bến kho sale – {name} chính hãng giá cực sốc",
+"Mở bát tháng mới với {name} – giá ưu đãi siêu ngon",
+"Chốt deal liền tay – {name} giá mềm chưa từng thấy",
+"Cực phẩm {name} chính hãng – giảm sâu tới bến",
+"Giá ưu đãi chạm sàn – {name} hot nhất hôm nay",
+"Sắm ngay {name}, nhận deal cực lời",
+"Đừng ngó lơ – {name} chính hãng đang giảm cực mạnh",
+"Mua {name} chính hãng hôm nay – giá giảm tới đáy",
+"Deal ngon ngất ngây – {name} giá hời siêu khủng",
+"Chương trình sốc: {name} giảm giá toàn sàn",
+"Cơn bão sale đổ bộ – {name} giá siêu rẻ",
+"Hàng hot {name} – giá cực ưu đãi chỉ trong hôm nay",
+"Cơ hội săn {name} chính hãng với giá cực lời",
+"Săn deal siêu tốc – {name} giảm đến không ngờ",
+"Mua {name} càng sớm, giá càng tốt",
+"Đại hạ giá toàn shop – {name} chính hãng siêu hot",
+"Chỉ còn vài suất ưu đãi cho {name}",
+"Mua ngay {name} – giá tốt bất ngờ đang chờ bạn",
+"Giảm giá sâu nhất tháng – {name} chính hãng siêu ưu đãi",
+"Săn deal vàng cho {name}, tiết kiệm cực lớn",
+"Đặc quyền hôm nay: {name} giảm giá cực hấp dẫn",
+"Giá ngon không tưởng – {name} chính hãng chỉ còn hôm nay",
+"Lướt thấy {name} là auto thả tim ❤️ – giá này mà không chốt thì hơi phí!",
+"Giá mềm như bánh flan 🍮 – {name} chính hãng đang chờ bạn rước!",
+"Đừng để {name} nằm giỏ quá lâu 😭 – sale xong là bay mất đó!",
+"Team săn sale đâu rồi, {name} đang xả hàng kìa 🔥",
+"Nghe nói ai chốt {name} hôm nay là hên cả tuần 😉",
+"Giảm giá sốc quá trời 😱 – {name} chính hãng rẻ như cho!",
+"Giá này không mua {name} là bỏ lỡ chân ái luôn á 😍",
+"Thề luôn, giá {name} này còn rẻ hơn ly trà sữa 🧋",
+"Chậm tay là out game 😤 – {name} chính hãng đang cháy hàng rồi!",
+"Ai chốt nhanh thì lời, ai chần chừ là tiếc 😆 – {name} siêu ưu đãi!",
+"Sale to bằng cái trời 🌤 – {name} chính hãng hạ giá cực mạnh!",
+"Deal ngon hơn người yêu cũ 💔 – {name} giá siêu hời luôn nha!",
+"Không tin nổi luôn 😱 – {name} giảm sâu hơn cả lòng đại dương!",
+"Cảnh báo: {name} đang hot, xem xong là auto muốn mua 😜",
+"Vừa đẹp, vừa rẻ, lại chính hãng – {name} chứ còn ai!",
+"Bấm vào xem thử thôi mà lỡ tay chốt {name} luôn 😅",
+"Mấy anh chị ơi, {name} giảm sốc quá, chậm tay là mất tiêu 🏃‍♀️",
+"Cảnh báo ví mỏng 💸 – {name} giá hời quá khó cưỡng!",
+"Mua {name} hôm nay, mai khỏi hối hận 😎",
+"Giảm giá thật hay mơ vậy trời 😍 – {name} chính hãng siêu rẻ luôn!",
+"Lướt Shopee thấy {name} giảm giá mà tim muốn rớt luôn 😍",
+"Ai đang on Shopee mà chưa chốt {name} là bỏ lỡ deal ngon nha 😜",
+"Mấy chị em ơi, Shopee báo tin vui nè – {name} đang sale siêu to khổng lồ 🎉",
+"Đang tám trên Shopee mà thấy giá {name} vậy là phải dừng tám để chốt đơn liền 🤭",
+"Hàng chính hãng {name} đang hot rần rần trên Shopee luôn đó 🔥",
+"Shopee réo tên bạn rồi kìa 😆 – {name} đang giảm giá cực hời!",
+"Coi chừng lướt Shopee xong auto nghèo vì {name} rẻ quá 😂",
+"Deal nóng hổi vừa thổi vừa mua 😍 – {name} chính hãng trên Shopee",
+"Bỏ qua {name} hôm nay, mai lên Shopee lại tiếc đứt ruột 😭",
+"Ai đang Shopee rảnh tay thì ghé liền, {name} đang sale shock kìa 🔥",
+"Báo động đỏ trên Shopee 🚨 – {name} giảm giá cực mạnh!",
+"Shopee hôm nay nhộn nhịp quá trời, {name} cháy đơn rồi kìa 💥",
+"Không nói nhiều, deal {name} này Shopee phải gọi là ‘đỉnh của chóp’ 🤩",
+"Tag ngay người yêu Shopee vào xem {name}, giá ngon quá nè 😆",
+"Shopee sáng nay toàn thấy người ta khoe chốt {name} 😭 mình chưa kịp mua!",
+"Shopee thông báo: {name} vừa cập bến sale siêu hot 🔥",
+"Cứ mở Shopee là thấy deal ngon – đặc biệt là {name} này luôn nha 💙",
+"Thời tiết nóng mà deal Shopee còn nóng hơn 🥵 – {name} chính hãng giảm cực sâu!",
+"Mấy bạn Shopee đừng ngủ quên, {name} đang cháy hàng rồi đó 🏃‍♀️",
+"Không đùa đâu nha, {name} đang là top trending Shopee luôn á 😍",
+"Trời ơi, hàng {name} em mới về, đẹp xuất sắc luôn 🥰 ai chốt trước em để riêng nè!",
+"Không dám nói quá chứ {name} lần này hot thiệt sự 🔥 chậm tay là hết hàng nha!",
+"Em nói thật, giá {name} này mà không mua là uổng lắm luôn á 😭",
+"Mấy chị ơi, {name} chính hãng em đang sale nè, giá hời quá trời luôn 😍",
+"Tay em run khi thấy giá {name} luôn 🥲 – quá rẻ, chốt nhanh kẻo hết!",
+"Còn đúng vài món {name} thôi đó nha 😭 ai thương thì chốt liền tay giúp em!",
+"Khách quen Shopee nhà em hôm nay ai cũng chốt {name}, còn chị chưa chốt là thiệt đó 😆",
+"Hàng xịn {name} mà giá thì dễ thương lắm nè 💕 nhắn em liền để em giữ cho nha!",
+"Em không nói nhiều, {name} giảm giá thật rồi nha 😱 ai tin nhắn đầu tiên là có deal tốt nhất!",
+"Ai hỏi hoài {name} đâu thì nay em báo tin vui nè 🎉 – hàng về full mẫu luôn!",
+"Chốt {name} sớm đi mấy chị, mai em hết hàng là tiếc lắm đó 😅",
+"Em nói thiệt, deal {name} này ngon hơn người yêu cũ 😜",
+"Shopee nhà em đang cháy đơn vì {name} đó nha, ai chưa chốt thì lẹ lên 💨",
+"Cả Shopee nhà em đang nhộn nhịp vì {name}, ai chưa có là lạc hậu liền 😆",
+"Hàng chính hãng {name}, giá em thương lắm 🥹 chốt sớm em free ship cho luôn!",
+"Mấy anh chị đừng lướt qua, {name} đang sale hời lắm á 😍",
+"Hôm nay em mood đẹp nên giảm thêm cho ai chốt {name} sớm nha 😘",
+"Chỉ còn vài chiếc {name} cuối cùng thôi đó 😭 – ai cần em giữ giùm liền!",
+"Em vừa khui thùng {name}, mùi hàng mới thơm phức luôn 😆 ai chốt thì em quay video gửi liền!",
+"Cảnh báo: {name} nhà em đang cháy đơn 🔥 – ai lỡ tay chậm là đợi chuyến sau luôn nha!",
+"Đừng lướt nữa 😤 – quay lại chốt {name} liền, kẻo mai hết em không cứu được đâu nha!",
+"Cảnh báo cháy đơn 🔥 – ai chưa chốt {name} là auto tiếc luôn á!",
+"Giá này mà không chốt là giận đó nha 😭 – em nói thiệt luôn á!",
+"Mấy anh chị ơi, {name} đang hot hòn họt nè 🔥 chốt nhanh kẻo trễ!",
+"Còn đúng 5 cái {name} thôi đó 😱 – em không dọa đâu, thật luôn á!",
+"Chốt liền tay đi, deal {name} này không lặp lại lần 2 đâu 😜",
+"Em không nói nhiều đâu, ai chốt sớm là lời to luôn 💰",
+"Mấy chị mà lăn tăn là mất liền á 😭 – {name} đang cháy hàng thật sự!",
+"Ai đọc tới đây mà chưa chốt {name} thì gan thiệt đó 😆",
+"Chốt lẹ đi nè, lát em khóa đơn rồi khỏi kêu em giữ nha 😏",
+"Thề luôn, ai chốt {name} hôm nay là lời gấp đôi mai luôn 😎",
+"Không chốt bây giờ, lát thấy 'hết hàng' lại khóc ròng đó 🥹",
+"Nhanh tay kẻo bay, {name} bên em chạy đơn như bay luôn 🚀",
+"Em đang gói hàng {name} mỏi tay luôn 😅 – ai chưa có thì chốt lẹ em giữ cho nha!",
+"Ai chốt đầu tiên em tặng thêm quà xịn luôn 🎁 – nhanh tay nào!",
+"Chốt liền đừng nghĩ nhiều – {name} hot vậy không mua thì tiếc đó 😍",
+"Đừng chờ mai, {name} hôm nay sale cực khủng 😭 – mai là giá khác liền!",
+"Inbox em liền tay nha 💬 – chậm là khỏi còn {name} mà chốt luôn á!",
+"Chốt lẹ giúp em, {name} này bán nhanh như bánh mì nóng luôn 🥐",
+"Chốt càng nhanh, giá càng mềm nha 😜 – {name} chính hãng xịn khỏi bàn!",
+"Còn đúng vài món {name} cuối cùng thôi nha 😭 – ai chưa chốt là mai khóc thật đó!",
+"Đang gói đơn mà tay run luôn 🫣 – {name} bán nhanh quá trời ơi!",
+"Mấy anh chị đừng lăn tăn nữa, {name} này mà hết em không biết tìm đâu ra luôn 😭",
+"Chốt lẹ kẻo hối hận, {name} bên em trôi nhanh hơn người yêu cũ 💨",
+"Thề luôn, deal {name} này không chốt là ngủ cũng thấy tiếc 😅",
+"Em cảnh báo trước rồi nha 😆 – {name} sắp cháy hàng thật sự đó!",
+"Ai đọc tới đây mà chưa nhắn em chốt {name} là gan to dữ luôn 😜",
+"Chốt lẹ đi mấy chị ơi, lát em off Shopee là hết sạch luôn đó 😭",
+"Giá này em mà không đăng sớm là bị khách la 😭 – {name} rẻ bất ngờ luôn!",
+"Mấy đơn {name} bay vèo vèo 🚀 – ai chưa chốt là trễ chuyến nha!",
+"Ai chốt nhanh em thương, em tặng thêm món nhỏ xinh luôn 🎁",
+"Đừng để em phải nhắn lại 'hết hàng rồi nha' 😢 – {name} sắp bay hết!",
+"Em nói nhỏ thôi 🤫 – {name} hôm nay sale bí mật, chốt nhanh mới kịp!",
+"Không nói nhiều, giá {name} này chỉ có hôm nay – mai là hết sạch 😭",
+"Ai chốt trước em ship trước nha 🚚 – chậm tay là phải đợi đợt sau luôn đó!",
+"Chốt liền tay đi mấy chị ơi 😍 – hàng xịn, giá rẻ, em nói thiệt luôn á!",
+"Đơn {name} chạy nhanh như tin đồn luôn 😆 – ai chưa chốt là mất liền nha!",
+"Inbox em lẹ kẻo trễ 💬 – {name} đang cháy hàng quá trời luôn!",
+"Giá này mà không chốt là em dỗi luôn á 😤",
+"Nhanh tay giúp em chốt đơn nha 😘 – {name} hôm nay hot quá trời luôn!"
+];
+
+const hashtagPool = [
+  "#KOLUytin",
+  "#HangMoiVe",
+  "#Shopxuhuong",
+  "#LuotVuiMuaLien",
+  "#VideohangTieudung",
+  "#VideohangDoisong",
+  "#VideohangGiadung",
+  "#VideohangMypham",
+  "#VideohangLamdep",
+  "#sandealcungkol",
+  "#KOLreview",
+  "#ShopeeVideo",
+  "#ShopeeCreator",
+  "#VideoReview",
+  "#SanSale",
+  "#DealHot",
+  "#GiaTot"
+];
+
+function rand(arr){return arr[Math.floor(Math.random()*arr.length)]}
+function randHashtags(n=3){
+  const pool=[...hashtagPool], out=[];
+  while(out.length<n && pool.length){
+    out.push(pool.splice(Math.floor(Math.random()*pool.length),1)[0]);
+  }
+  return out.join(" ");
+}
+function generateCaption(name){
+  return rand(captionTemplates).replace("{name}",name) + " " + randHashtags(3);
+}
+
+/* ================= MOBILE SAFE COPY ================= */
+function copyToClipboard(text){
+  if(!text) return false;
+  try{
+    const ta=document.createElement("textarea");
+    ta.value=text;
+    ta.style.position="fixed";
+    ta.style.top="0";
+    ta.style.left="0";
+    ta.style.opacity="0";
+    document.body.appendChild(ta);
+    ta.focus();
+    ta.select();
+    ta.setSelectionRange(0,ta.value.length);
+    const ok=document.execCommand("copy");
+    document.body.removeChild(ta);
+    return ok;
+  }catch(e){
+    console.error("COPY FAIL",e);
+    return false;
+  }
+}
+
+/* ================= UI ================= */
+const rowsEl=document.getElementById("rows");
+const summary=document.getElementById("summary");
+const currentName=document.getElementById("currentName");
+const captionText=document.getElementById("captionText");
+
+function save(){
+  localStorage.setItem("posted",JSON.stringify(posted));
+  localStorage.setItem("history",JSON.stringify(history));
+}
+
+function updateSummary(){
+  summary.textContent=
+    "ĐÃ ĐĂNG "+
+    Object.keys(posted).filter(i=>posted[i]).length+
+    "/"+PRODUCTS.length+" SẢN PHẨM";
+}
+
+function render(){
+  rowsEl.innerHTML="";
+  const q=document.getElementById("search").value.toLowerCase();
+  PRODUCTS
+    .filter(p=>!q||p.name.toLowerCase().includes(q)||("#"+p.id)===q)
+    .forEach(p=>{
+      const tr=document.createElement("tr");
+      tr.innerHTML=`
+        <td><div class="dot ${posted[p.id]?'posted':''}"></div></td>
+        <td>#${p.id}</td>
+        <td>${p.name}</td>
+        <td class="actions">
+          <button class="blue" onclick="show(${p.id})">Hiển thị</button>
+          <button class="blue" onclick="unmark(${p.id})">Đánh dấu chưa đăng</button>
+        </td>`;
+      rowsEl.appendChild(tr);
+    });
+}
+
+function show(id){
+  const p=PRODUCTS.find(x=>x.id===id);
+  current=id;
+  currentName.textContent="Sản phẩm "+id;
+  captionText.value=generateCaption(p.name);
+  history.unshift("Hiển thị SP "+id);
+  save();render();
+}
+
+function unmark(id){
+  posted[id]=false;
+  save();render();updateSummary();
+}
+
+/* ================= EVENTS ================= */
+document.getElementById("randomBtn").onclick=()=>{
+  const list=PRODUCTS.filter(p=>!posted[p.id]);
+  const src=list.length?list:PRODUCTS;
+  show(src[Math.floor(Math.random()*src.length)].id);
+};
+
+document.getElementById("copyVideo").onclick=()=>{
+  if(!current)return;
+  const p=PRODUCTS.find(x=>x.id===current);
+  copyToClipboard(p.drive);
+  posted[current]=true;
+  updateSummary();save();
+};
+
+document.getElementById("copyShopee").onclick=()=>{
+  if(!current)return;
+  copyToClipboard(PRODUCTS.find(p=>p.id===current).shopee);
+};
+
+document.getElementById("copyCaption").onclick=()=>{
+  if(!current)return;
+  const p=PRODUCTS.find(x=>x.id===current);
+  const cap=generateCaption(p.name);
+  captionText.value=cap;
+  copyToClipboard(cap);
+};
+
+document.getElementById("toggleCaption").onclick=()=>captionBox.classList.toggle("hidden");
+document.getElementById("toggleHistory").onclick=()=>historyBox.classList.toggle("hidden");
+document.getElementById("clearHistory").onclick=()=>{
+  history=[];posted={};
+  save();render();updateSummary();
+};
+
+document.getElementById("search").oninput=render;
+
+updateSummary();render();
+</script>
+
+</body>
+</html>
